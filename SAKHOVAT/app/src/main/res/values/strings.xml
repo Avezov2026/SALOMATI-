@@ -1,0 +1,368 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Название приложения -->
+    <string name="app_name">SALOMATI</string>
+    <string name="app_tagline">Медицинская платформа</string>
+
+    <!-- Выбор языка -->
+    <string name="select_language">Выберите язык</string>
+    <string name="select_language_subtitle">Выберите удобный для вас язык. Вы сможете изменить его позже в настройках.</string>
+    <string name="lang_tajik">Тоҷикӣ</string>
+    <string name="lang_russian">Русский</string>
+    <string name="lang_english">English</string>
+    <string name="btn_continue">Продолжить</string>
+
+    <!-- Главный экран -->
+    <string name="home_search_title">Поиск в аптеках</string>
+    <string name="home_city_hint">Выбрать город</string>
+    <string name="home_search_hint">Поиск лекарств, витаминов…</string>
+    <string name="home_banner_title">Скидки до 30%</string>
+    <string name="home_banner_subtitle">Лучшие предложения сегодня!</string>
+    <string name="home_products_day">Товары дня</string>
+    <string name="home_stat_pharmacies">аптек</string>
+    <string name="home_stat_doctors">врачей</string>
+    <string name="home_see_all">Все товары</string>
+
+    <!-- Категории -->
+    <string name="category_pharmacies_map">Аптеки на карте</string>
+    <string name="category_hospitals">Больницы</string>
+    <string name="category_women">Для женщин</string>
+    <string name="category_doctors">Врачи</string>
+    <string name="category_medicines">Лекарства</string>
+    <string name="category_vitamins">Витамины</string>
+    <string name="category_cosmetics">Косметика</string>
+    <string name="category_optics">Оптика</string>
+    <string name="category_medical">Медтехника</string>
+    <string name="category_children">Детские товары</string>
+
+    <!-- Нижняя навигация -->
+    <string name="nav_home">Главная</string>
+    <string name="nav_quick_order">Быстрый заказ</string>
+    <string name="nav_more">Ещё</string>
+
+    <!-- Каталог -->
+    <string name="catalog_title">Каталог</string>
+    <string name="catalog_all">Все</string>
+    <string name="catalog_empty">Товары не найдены</string>
+    <string name="catalog_add_to_cart">В корзину</string>
+    <string name="catalog_add_favorite">В избранное</string>
+    <string name="catalog_remove_favorite">Убрать из избранного</string>
+    <string name="catalog_in_stock">В наличии</string>
+    <string name="catalog_out_of_stock">Нет в наличии</string>
+    <string name="catalog_somoni">сомони</string>
+
+    <!-- Корзина -->
+    <string name="cart_title">Корзина</string>
+    <string name="cart_empty">Корзина пуста</string>
+    <string name="cart_total">Итого</string>
+    <string name="cart_checkout">Оформить заказ</string>
+    <string name="cart_clear">Очистить корзину</string>
+    <string name="cart_quantity">Количество</string>
+
+    <!-- Быстрый заказ -->
+    <string name="quick_order_title">Быстрый заказ</string>
+    <string name="quick_order_subtitle">Введите название лекарства — мы найдём его в ближайших аптеках</string>
+
+    <!-- Раздел "Ещё" -->
+    <string name="more_title">Ещё</string>
+    <string name="more_pharmacies">Аптеки</string>
+    <string name="more_doctors">Врачи</string>
+    <string name="more_hospitals">Больницы</string>
+    <string name="more_favorites">Избранное</string>
+    <string name="more_orders">Мои заказы</string>
+    <string name="more_profile">Профиль</string>
+    <string name="more_settings">Настройки</string>
+    <string name="more_language">Язык</string>
+    <string name="more_about">О приложении</string>
+
+    <!-- Авторизация -->
+    <string name="auth_login_title">Вход в аккаунт</string>
+    <string name="auth_register_title">Создание аккаунта</string>
+    <string name="auth_phone">Номер телефона</string>
+    <string name="auth_phone_hint">+992XXXXXXXXX</string>
+    <string name="auth_password">Пароль</string>
+    <string name="auth_confirm_password">Повторите пароль</string>
+    <string name="auth_first_name">Имя</string>
+    <string name="auth_last_name">Фамилия</string>
+    <string name="auth_email">Электронная почта</string>
+    <string name="auth_birth_date">Дата рождения (необязательно)</string>
+    <string name="auth_btn_login">Войти</string>
+    <string name="auth_btn_register">Зарегистрироваться</string>
+    <string name="auth_no_account">Нет аккаунта? Зарегистрироваться</string>
+    <string name="auth_has_account">Уже есть аккаунт? Войти</string>
+    <string name="auth_or">или</string>
+    <string name="auth_as_client">Как клиент</string>
+    <string name="auth_as_doctor">Как врач</string>
+    <string name="auth_as_pharmacy">Как аптека</string>
+    <string name="auth_select_role">Тип аккаунта</string>
+    <string name="auth_specialty">Специализация врача</string>
+    <string name="auth_education">Образование и вуз</string>
+    <string name="auth_experience">Опыт работы (лет)</string>
+    <string name="auth_workplace">Текущее место работы</string>
+    <string name="auth_documents">Номер диплома или лицензии</string>
+    <string name="auth_pharmacy_name">Название аптеки</string>
+    <string name="auth_pharmacy_address">Фактический адрес аптеки</string>
+    <string name="auth_city">Город</string>
+    <string name="auth_license">Номер лицензии аптеки</string>
+    <string name="auth_working_hours">График работы</string>
+    <string name="auth_doctor_pending_notice">Ваша анкета врача отправлена на проверку администратору платформы. После проверки документов ваш профиль станет доступен в каталоге врачей.</string>
+    <string name="auth_pharmacy_pending_notice">Заявка на регистрацию аптеки отправлена администратору. После проверки лицензии аптека появится в каталоге.</string>
+    <string name="role_client">Клиент</string>
+    <string name="role_doctor">Врач</string>
+    <string name="role_pharmacy">Владелец аптеки</string>
+    <string name="role_admin">Администратор</string>
+
+    <!-- Ошибки авторизации -->
+    <string name="err_fill_required">Заполните обязательные поля</string>
+    <string name="err_password_short">Пароль должен содержать минимум 6 символов</string>
+    <string name="err_passwords_mismatch">Пароли не совпадают</string>
+    <string name="err_phone_invalid">Введите правильный номер +992XXXXXXXXX</string>
+    <string name="err_phone_exists">Этот номер уже зарегистрирован</string>
+    <string name="err_wrong_credentials">Неверный номер телефона или пароль</string>
+    <string name="err_create_account">Не удалось создать аккаунт. Проверьте данные.</string>
+
+    <!-- Профиль -->
+    <string name="profile_title">Личный кабинет</string>
+    <string name="profile_phone">Телефон</string>
+    <string name="profile_email">Email</string>
+    <string name="profile_birth_date">Дата рождения</string>
+    <string name="profile_change_photo">Изменить фотографию</string>
+    <string name="profile_delete_photo">Удалить фотографию</string>
+    <string name="profile_my_orders">Мои заказы</string>
+    <string name="profile_favorites">Избранное</string>
+    <string name="profile_consultations">Мои консультации</string>
+    <string name="profile_settings">Настройки аккаунта</string>
+    <string name="profile_logout">Выйти из аккаунта</string>
+    <string name="profile_items_in_cart">Товаров в корзине</string>
+
+    <!-- Статусы заказов -->
+    <string name="status_new">Новый заказ</string>
+    <string name="status_pending">Ожидает подтверждения</string>
+    <string name="status_confirmed">Подтверждён</string>
+    <string name="status_assembling">Собирается</string>
+    <string name="status_courier">Передан курьеру</string>
+    <string name="status_delivered">Доставлен</string>
+    <string name="status_cancelled">Отменён</string>
+
+    <!-- Статусы заявок -->
+    <string name="application_pending">На проверке</string>
+    <string name="application_approved">Подтверждена</string>
+    <string name="application_rejected">Отклонена</string>
+
+    <!-- Заказы и консультации в личном кабинете -->
+    <string name="orders_empty">У вас пока нет оформленных заказов</string>
+    <string name="orders_start_shopping">Перейти в каталог</string>
+    <string name="order_number">Заказ #%1$d</string>
+    <string name="order_date">Дата заказа</string>
+    <string name="order_delivery_address">Адрес доставки</string>
+    <string name="order_pharmacy">Аптека</string>
+    <string name="order_type_delivery">Доставка курьером</string>
+    <string name="order_type_pickup">Самовывоз из аптеки</string>
+    <string name="consultations_empty">У вас пока нет записей к врачам</string>
+    <string name="consultations_find_doctor">Найти врача</string>
+    <string name="consultation_with_doctor">Консультация с врачом</string>
+    <string name="consultation_date_time">Дата и время</string>
+    <string name="consultation_status_pending">Ожидает подтверждения врачом</string>
+    <string name="consultation_status_confirmed">Подтверждена врачом</string>
+    <string name="consultation_status_completed">Консультация завершена</string>
+    <string name="consultation_status_cancelled">Отменена</string>
+    <string name="account_settings_title">Настройки аккаунта</string>
+    <string name="account_settings_saved">Изменения успешно сохранены!</string>
+    <string name="account_change_password">Сменить пароль</string>
+    <string name="account_old_password">Текущий пароль</string>
+    <string name="account_new_password">Новый пароль</string>
+    <string name="err_old_password_wrong">Неверный текущий пароль</string>
+
+    <!-- Настройки -->
+    <string name="settings_title">Настройки</string>
+    <string name="settings_language">Язык приложения</string>
+    <string name="settings_change_language">Сменить язык</string>
+    <string name="settings_notifications">Уведомления</string>
+    <string name="settings_about">О приложении</string>
+    <string name="settings_version">Версия</string>
+    <string name="settings_privacy">Политика конфиденциальности</string>
+    <string name="settings_terms">Условия использования</string>
+
+    <!-- Уведомления -->
+    <string name="notifications_title">Уведомления</string>
+    <string name="notifications_empty">Уведомлений нет</string>
+
+    <!-- О приложении -->
+    <string name="about_title">О приложении</string>
+    <string name="about_description">SALOMATI — современная медицинская платформа Таджикистана. Поиск лекарств, аптек и врачей.</string>
+
+    <!-- Защита авторизацией -->
+    <string name="auth_required_title">Требуется вход в аккаунт</string>
+    <string name="auth_required_order">Для оформления заказа необходимо войти в аккаунт или зарегистрироваться.</string>
+    <string name="auth_required_consultation">Для обращения к врачу необходимо войти в аккаунт или зарегистрироваться.</string>
+    <string name="auth_required_favorite">Для сохранения избранного на сервере войдите в аккаунт.</string>
+
+    <!-- Врачи, Аптеки, Учреждения -->
+    <string name="doctor_experience">Стаж: %1$d лет</string>
+    <string name="doctor_consult_btn">Записаться</string>
+    <string name="doctor_search_hint">Поиск врача или специальности…</string>
+    <string name="pharmacy_search_hint">Поиск аптеки по названию или улице…</string>
+    <string name="hospital_search_hint">Поиск больницы или клиники…</string>
+    <string name="pharmacy_hours">Режим работы</string>
+    <string name="pharmacy_address">Адрес</string>
+    <string name="medicine_details">О препарате</string>
+    <string name="medicine_pharmacies_stock">Сравнение цен в аптеках</string>
+    <string name="medicine_analogs">Похожие препараты (аналоги)</string>
+    <string name="catalog_sort_default">По умолчанию</string>
+    <string name="catalog_sort_price_asc">Сначала дешевле</string>
+    <string name="catalog_sort_price_desc">Сначала дороже</string>
+    <string name="catalog_sort_name">По названию (А-Я)</string>
+
+    <!-- Оформление заказа (Checkout) -->
+    <string name="checkout_title">Оформление заказа</string>
+    <string name="checkout_delivery_type">Способ получения</string>
+    <string name="checkout_type_courier">Курьерская доставка</string>
+    <string name="checkout_type_pickup">Самовывоз из аптеки</string>
+    <string name="checkout_address_label">Адрес доставки (город, улица, дом, кв.)</string>
+    <string name="checkout_address_hint">Например: г. Душанбе, ул. Рудаки 15, кв. 4</string>
+    <string name="checkout_phone_label">Телефон для связи</string>
+    <string name="checkout_comment_label">Комментарий к заказу (необязательно)</string>
+    <string name="checkout_comment_hint">Код домофона, ориентир или пожелания к доставке</string>
+    <string name="checkout_select_pharmacy">Выберите аптеку для самовывоза</string>
+    <string name="checkout_payment_method">Способ оплаты</string>
+    <string name="checkout_payment_cash">Наличными при получении</string>
+    <string name="checkout_payment_card">Банковской картой при получении</string>
+    <string name="checkout_payment_qr">Корти Милли / QR-код</string>
+    <string name="checkout_order_summary">Состав заказа</string>
+    <string name="checkout_delivery_fee">Стоимость доставки</string>
+    <string name="checkout_delivery_free">Бесплатно</string>
+    <string name="checkout_total_to_pay">К оплате</string>
+    <string name="checkout_submit">Подтвердить заказ</string>
+    <string name="checkout_error_address">Пожалуйста, укажите адрес доставки</string>
+    <string name="checkout_error_phone">Пожалуйста, укажите телефон для связи</string>
+    <string name="order_success">Заказ успешно оформлен!</string>
+
+    <!-- Кабинет аптеки -->
+    <string name="pharmacy_cabinet_title">Кабинет аптеки</string>
+    <string name="pharmacy_tab_orders">Заказы клиентов</string>
+    <string name="pharmacy_tab_inventory">Ассортимент и цены</string>
+    <string name="pharmacy_tab_info">Данные аптеки</string>
+    <string name="pharmacy_btn_add_product">Добавить товар</string>
+    <string name="pharmacy_edit_product">Редактирование товара</string>
+    <string name="pharmacy_delete_product">Удалить товар</string>
+    <string name="pharmacy_product_name_ru">Название (русский)</string>
+    <string name="pharmacy_product_name_tj">Название (тоҷикӣ)</string>
+    <string name="pharmacy_product_desc_ru">Описание (русский)</string>
+    <string name="pharmacy_product_desc_tj">Описание (тоҷикӣ)</string>
+    <string name="pharmacy_product_price">Цена (сомони)</string>
+    <string name="pharmacy_product_category">Категория</string>
+    <string name="pharmacy_order_change_status">Изменить статус</string>
+    <string name="pharmacy_save_success">Данные успешно сохранены</string>
+
+    <!-- Кабинет врача -->
+    <string name="doctor_cabinet_title">Кабинет врача</string>
+    <string name="doctor_tab_appointments">Записи пациентов</string>
+    <string name="doctor_tab_profile">Анкета и приём</string>
+    <string name="doctor_appointment_status_confirmed">Подтверждена</string>
+    <string name="doctor_appointment_status_completed">Приём завершён</string>
+    <string name="doctor_appointment_status_cancelled">Отменена</string>
+    <string name="doctor_notes">Жалобы / комментарий пациента</string>
+    <string name="doctor_workplace_label">Место работы / клиника</string>
+    <string name="doctor_education_label">Образование и квалификация</string>
+    <string name="doctor_experience_label">Стаж работы (лет)</string>
+
+    <!-- Диалог записи к врачу -->
+    <string name="consultation_dialog_title">Запись на консультацию</string>
+    <string name="consultation_dialog_date">Дата приёма</string>
+    <string name="consultation_dialog_time">Время приёма</string>
+    <string name="consultation_dialog_notes">Опишите ваши симптомы или причину обращения</string>
+    <string name="consultation_dialog_submit">Подтвердить запись</string>
+    <string name="consultation_success_notice">Запись успешно создана! Врач рассмотрит вашу заявку.</string>
+
+    <!-- Общее -->
+    <string name="btn_ok">ОК</string>
+    <string name="btn_cancel">Отмена</string>
+    <string name="btn_save">Сохранить</string>
+    <string name="btn_close">Закрыть</string>
+    <string name="btn_back">Назад</string>
+    <string name="btn_next">Далее</string>
+    <string name="btn_send">Отправить</string>
+    <string name="loading">Загрузка…</string>
+    <string name="error_generic">Произошла ошибка. Попробуйте снова.</string>
+    <string name="no_data">Данных пока нет</string>
+    <string name="demo_label">Демо</string>
+
+    <!-- Города -->
+    <string name="city_dushanbe">Душанбе</string>
+    <string name="city_khujand">Худжанд</string>
+    <string name="city_kulob">Куляб</string>
+    <string name="city_bokhtar">Бохтар</string>
+
+    <!-- Этап 10: Запись к врачу -->
+    <string name="book_consult_title">Запись на консультацию</string>
+    <string name="book_consult_to">Врач: %1$s</string>
+    <string name="book_consult_date_label">Дата приёма</string>
+    <string name="book_consult_date_hint">Например: 25.12.2024</string>
+    <string name="book_consult_time_label">Время</string>
+    <string name="book_consult_notes_label">Описание симптомов (необязательно)</string>
+    <string name="book_consult_notes_hint">Опишите ваши жалобы…</string>
+    <string name="book_consult_btn">Записаться</string>
+    <string name="book_consult_cancel">Отмена</string>
+    <string name="book_consult_success">Вы успешно записаны к врачу!</string>
+    <string name="book_consult_fill_fields">Укажите дату и время приёма</string>
+    <!-- Этап 11: Быстрый заказ -->
+    <string name="quick_order_search_hint">Введите название лекарства…</string>
+    <string name="quick_order_go_cart">В корзину</string>
+    <string name="quick_order_not_found">По запросу «%1$s» ничего не найдено</string>
+    <string name="quick_order_results_count">Найдено: %1$d</string>
+    <string name="quick_order_hint_title">Быстрый поиск лекарств</string>
+    <string name="quick_order_hint_body">Начните вводить название лекарства — мы найдём его в каталоге и поможем добавить в корзину</string>
+    <string name="quick_order_tip_search">Поиск по названию</string>
+    <string name="quick_order_tip_cart">Добавьте в корзину</string>
+    <string name="quick_order_tip_delivery">Оформите доставку</string>
+    <string name="quick_order_add_btn">В корзину</string>
+
+    <!-- Этап 12: Административная панель -->
+    <string name="admin_cabinet_title">Панель администратора</string>
+    <string name="admin_tab_stats">Обзор</string>
+    <string name="admin_tab_users">Пользователи</string>
+    <string name="admin_tab_moderation">Модерация</string>
+    <string name="admin_tab_orders">Заказы</string>
+    <string name="admin_stats_users">Пользователей</string>
+    <string name="admin_stats_orders">Всего заказов</string>
+    <string name="admin_stats_revenue">Выручка (сом.)</string>
+    <string name="admin_stats_consults">Консультаций</string>
+    <string name="admin_stats_doctors">Врачей</string>
+    <string name="admin_stats_pharmacies">Аптек</string>
+    <string name="admin_stats_medicines">Лекарств в каталоге</string>
+    <string name="admin_pending_count">На проверке: %1$d</string>
+    <string name="admin_filter_all">Все</string>
+    <string name="admin_change_role">Роль</string>
+    <string name="admin_doctors_subtab">Врачи</string>
+    <string name="admin_pharmacies_subtab">Аптеки</string>
+    <string name="admin_approve">Одобрить</string>
+    <string name="admin_reject">Отклонить</string>
+    <string name="admin_status_approved">Одобрено</string>
+    <string name="admin_status_pending">На проверке</string>
+    <string name="admin_status_rejected">Отклонено</string>
+    <string name="admin_no_items">Список пуст</string>
+
+    <!-- Этап 13: Раздел Ещё и О приложении -->
+    <string name="more_section_services">Сервисы</string>
+    <string name="more_section_personal">Личное</string>
+    <string name="more_section_other">Прочее</string>
+    <string name="more_login_title">Войдите в аккаунт</string>
+    <string name="more_login_subtitle">Для заказов, избранного и истории</string>
+    <string name="more_my_profile">Мой профиль</string>
+    <string name="more_tap_to_view">Нажмите для просмотра</string>
+    <string name="more_consultations">Мои консультации</string>
+    <string name="about_version">Версия 1.0.0</string>
+    <string name="btn_on_map">На карте</string>
+
+    <!-- Настройки сервера и Telegram -->
+    <string name="admin_server_title">API и Telegram-бот</string>
+    <string name="admin_server_url_label">URL сервера</string>
+    <string name="admin_server_url_hint">http://10.0.2.2:8080</string>
+    <string name="admin_tg_token_label">Telegram Bot Token</string>
+    <string name="admin_tg_chat_label">Telegram Chat ID</string>
+    <string name="admin_server_saved">Настройки интеграции сохранены</string>
+    <string name="admin_server_test">Проверить</string>
+    <string name="admin_server_ok">Соединение успешно!</string>
+    <string name="admin_server_fail">Нет ответа от сервера / Telegram</string>
+</resources>

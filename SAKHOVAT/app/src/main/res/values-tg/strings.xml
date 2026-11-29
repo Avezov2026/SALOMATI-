@@ -1,0 +1,370 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Номи барнома -->
+    <string name="app_name">SALOMATI</string>
+    <string name="app_tagline">Платформаи тиббӣ</string>
+
+    <!-- Интихоби забон -->
+    <string name="select_language">Забонро интихоб кунед</string>
+    <string name="select_language_subtitle">Забони дилхоҳатонро интихоб кунед. Баъдтар дар танзимот тағйир додан мумкин аст.</string>
+    <string name="lang_tajik">Тоҷикӣ</string>
+    <string name="lang_russian">Русский</string>
+    <string name="lang_english">English</string>
+    <string name="btn_continue">Идома додан</string>
+
+    <!-- Саҳифаи асосӣ -->
+    <string name="home_search_title">Ҷустуҷӯ дар дорухонаҳо</string>
+    <string name="home_city_hint">Шаҳрро интихоб кунед</string>
+    <string name="home_search_hint">Ҷустуҷӯи дору, витаминҳо…</string>
+    <string name="home_banner_title">Тахфиф то 30%</string>
+    <string name="home_banner_subtitle">Беҳтарин пешниҳодҳои имрӯз!</string>
+    <string name="home_products_day">Маҳсулоти рӯз</string>
+    <string name="home_stat_pharmacies">дорухона</string>
+    <string name="home_stat_doctors">духтур</string>
+    <string name="home_see_all">Ҳама маҳсулот</string>
+
+    <!-- Категорияҳо -->
+    <string name="category_pharmacies_map">Дорухонаҳо дар харита</string>
+    <string name="category_hospitals">Беморхонаҳо</string>
+    <string name="category_women">Барои занон</string>
+    <string name="category_doctors">Духтурон</string>
+    <string name="category_medicines">Доруворӣ</string>
+    <string name="category_vitamins">Витаминҳо</string>
+    <string name="category_cosmetics">Косметика</string>
+    <string name="category_optics">Оптика</string>
+    <string name="category_medical">Таҷҳизоти тиббӣ</string>
+    <string name="category_children">Маҳсулоти кӯдакон</string>
+
+    <!-- Навигатсияи поёнӣ -->
+    <string name="nav_home">Асосӣ</string>
+    <string name="nav_quick_order">Фармоиши зуд</string>
+    <string name="nav_more">Бештар</string>
+
+    <!-- Феҳрист -->
+    <string name="catalog_title">Феҳрист</string>
+    <string name="catalog_all">Ҳама</string>
+    <string name="catalog_empty">Маҳсулот ёфт нашуд</string>
+    <string name="catalog_add_to_cart">Ба сабад</string>
+    <string name="catalog_add_favorite">Ба дӯстдоштаҳо</string>
+    <string name="catalog_remove_favorite">Аз дӯстдоштаҳо хориҷ кунед</string>
+    <string name="catalog_in_stock">Дар мавҷудӣ</string>
+    <string name="catalog_out_of_stock">Нест</string>
+    <string name="catalog_somoni">сомонӣ</string>
+
+    <!-- Сабад -->
+    <string name="cart_title">Сабад</string>
+    <string name="cart_empty">Сабад холӣ аст</string>
+    <string name="cart_total">Ҳамагӣ</string>
+    <string name="cart_checkout">Фармоиш додан</string>
+    <string name="cart_clear">Сабадро тоза кунед</string>
+    <string name="cart_quantity">Миқдор</string>
+
+    <!-- Фармоиши зуд -->
+    <string name="quick_order_title">Фармоиши зуд</string>
+    <string name="quick_order_subtitle">Номи доруро ворид кунед — мо онро дар дорухонаҳои наздик меёбем</string>
+
+    <!-- Бештар -->
+    <string name="more_title">Бештар</string>
+    <string name="more_pharmacies">Дорухонаҳо</string>
+    <string name="more_doctors">Духтурон</string>
+    <string name="more_hospitals">Беморхонаҳо</string>
+    <string name="more_favorites">Дӯстдошта</string>
+    <string name="more_orders">Фармоишҳои ман</string>
+    <string name="more_profile">Профил</string>
+    <string name="more_settings">Танзимот</string>
+    <string name="more_language">Забон</string>
+    <string name="more_about">Дар бораи барнома</string>
+
+    <!-- Вуруд ва бақайдгирӣ -->
+    <string name="auth_login_title">Вуруд ба аккаунт</string>
+    <string name="auth_register_title">Сохтани аккаунт</string>
+    <string name="auth_phone">Рақами телефон</string>
+    <string name="auth_phone_hint">+992XXXXXXXXX</string>
+    <string name="auth_password">Рамз</string>
+    <string name="auth_confirm_password">Рамзро такрор кунед</string>
+    <string name="auth_first_name">Ном</string>
+    <string name="auth_last_name">Насаб</string>
+    <string name="auth_email">Почтаи электронӣ</string>
+    <string name="auth_birth_date">Санаи таваллуд (ихтиёрӣ)</string>
+    <string name="auth_btn_login">Ворид шудан</string>
+    <string name="auth_btn_register">Бақайд гирифтан</string>
+    <string name="auth_no_account">Аккаунт надоред? Бақайд гиред</string>
+    <string name="auth_has_account">Аккаунт доред? Ворид шавед</string>
+    <string name="auth_or">ё</string>
+    <string name="auth_as_client">Ҳамчун муштарӣ</string>
+    <string name="auth_as_doctor">Ҳамчун духтур</string>
+    <string name="auth_as_pharmacy">Ҳамчун дорухона</string>
+    <string name="auth_select_role">Намуди аккаунт</string>
+    <string name="auth_specialty">Ихтисоси духтур</string>
+    <string name="auth_education">Маълумот ва донишгоҳ</string>
+    <string name="auth_experience">Собиқаи корӣ (сол)</string>
+    <string name="auth_workplace">Ҷойи кори ҳозира</string>
+    <string name="auth_documents">Рақами диплом ё иҷозатнома</string>
+    <string name="auth_pharmacy_name">Номи дорухона</string>
+    <string name="auth_pharmacy_address">Суроғаи дорухона</string>
+    <string name="auth_city">Шаҳр</string>
+    <string name="auth_license">Рақами иҷозатномаи дорухона</string>
+    <string name="auth_working_hours">Вақти корӣ</string>
+    <string name="auth_doctor_pending_notice">Аризаи шумо барои санҷиш ба маъмурият фиристода шуд. Пас аз тасдиқ профили шумо дар феҳристи духтурон фаъол мегардад.</string>
+    <string name="auth_pharmacy_pending_notice">Аризаи бақайдгирии дорухона ба маъмурият фиристода шуд. Пас аз санҷиши ҳуҷҷатҳо дорухона дар каталог пайдо мешавад.</string>
+    <string name="role_client">Муштарӣ</string>
+    <string name="role_doctor">Духтур</string>
+    <string name="role_pharmacy">Соҳиби дорухона</string>
+    <string name="role_admin">Маъмур</string>
+
+    <!-- Хатогиҳо -->
+    <string name="err_fill_required">Майдонҳои ҳатмиро пур кунед</string>
+    <string name="err_password_short">Рамз бояд аз 6 аломат бештар бошад</string>
+    <string name="err_passwords_mismatch">Рамзҳо мувофиқат намекунанд</string>
+    <string name="err_phone_invalid">Рақами дурусти +992XXXXXXXXX ворид кунед</string>
+    <string name="err_phone_exists">Ин рақам аллакай бақайд гирифта шудааст</string>
+    <string name="err_wrong_credentials">Рақами телефон ё рамз нодуруст аст</string>
+    <string name="err_create_account">Сохтани аккаунт имконпазир набуд. Маълумотро тафтиш кунед.</string>
+
+    <!-- Профил -->
+    <string name="profile_title">Ҳуҷраи шахсӣ</string>
+    <string name="profile_phone">Телефон</string>
+    <string name="profile_email">Email</string>
+    <string name="profile_birth_date">Санаи таваллуд</string>
+    <string name="profile_change_photo">Акси профилро тағйир додан</string>
+    <string name="profile_delete_photo">Аксро нест кунед</string>
+    <string name="profile_my_orders">Фармоишҳои ман</string>
+    <string name="profile_favorites">Дӯстдошта</string>
+    <string name="profile_consultations">Машваратҳои ман</string>
+    <string name="profile_settings">Танзимоти аккаунт</string>
+    <string name="profile_logout">Аз аккаунт баромадан</string>
+    <string name="profile_items_in_cart">Маҳсулот дар сабад</string>
+
+    <!-- Вазъиятҳои фармоиш -->
+    <string name="status_new">Фармоиши нав</string>
+    <string name="status_pending">Дар интизори тасдиқ</string>
+    <string name="status_confirmed">Тасдиқ шуд</string>
+    <string name="status_assembling">Ҷамъоварӣ мешавад</string>
+    <string name="status_courier">Ба курйер дода шуд</string>
+    <string name="status_delivered">Расонида шуд</string>
+    <string name="status_cancelled">Бекор шуд</string>
+
+    <!-- Вазъиятҳои ариза -->
+    <string name="application_pending">Дар баррасӣ</string>
+    <string name="application_approved">Тасдиқ шуд</string>
+    <string name="application_rejected">Рад шуд</string>
+
+    <!-- Фармоишҳо ва машваратҳо -->
+    <string name="orders_empty">Шумо ҳоло фармоиш надоред</string>
+    <string name="orders_start_shopping">Гузариш ба каталог</string>
+    <string name="order_number">Фармоиши #%1$d</string>
+    <string name="order_date">Санаи фармоиш</string>
+    <string name="order_delivery_address">Суроғаи расонидан</string>
+    <string name="order_pharmacy">Дорухона</string>
+    <string name="order_type_delivery">Расонидан бо хаткашон</string>
+    <string name="order_type_pickup">Гирифтан аз дорухона</string>
+    <string name="consultations_empty">Шумо ҳоло ба духтур сабт нашудаед</string>
+    <string name="consultations_find_doctor">Ёфтани духтур</string>
+    <string name="consultation_with_doctor">Машварат бо духтур</string>
+    <string name="consultation_date_time">Сана ва вақт</string>
+    <string name="consultation_status_pending">Дар интизори тасдиқи духтур</string>
+    <string name="consultation_status_confirmed">Аз ҷониби духтур тасдиқ шуд</string>
+    <string name="consultation_status_completed">Машварат ба анҷом расид</string>
+    <string name="consultation_status_cancelled">Бекор шуд</string>
+    <string name="account_settings_title">Танзимоти аккаунт</string>
+    <string name="account_settings_saved">Тағйирот бомуваффақият сабт шуд!</string>
+    <string name="account_change_password">Иваз кардани рамз</string>
+    <string name="account_old_password">Рамзи ҷорӣ</string>
+    <string name="account_new_password">Рамзи нав</string>
+    <string name="err_old_password_wrong">Рамзи ҷорӣ нодуруст аст</string>
+
+    <!-- Танзимот -->
+    <string name="settings_title">Танзимот</string>
+    <string name="settings_language">Забони барнома</string>
+    <string name="settings_change_language">Забонро тағйир додан</string>
+    <string name="settings_notifications">Огоҳиҳо</string>
+    <string name="settings_about">Дар бораи барнома</string>
+    <string name="settings_version">Версия</string>
+    <string name="settings_privacy">Сиёсати махфият</string>
+    <string name="settings_terms">Шартҳои истифода</string>
+
+    <!-- Огоҳиҳо -->
+    <string name="notifications_title">Огоҳиҳо</string>
+    <string name="notifications_empty">Огоҳие нест</string>
+
+    <!-- Дар бораи барнома -->
+    <string name="about_title">Дар бораи барнома</string>
+    <string name="about_description">SALOMATI — платформаи муосири тиббии Тоҷикистон. Ҷустуҷӯи дору, дорухона ва духтурон.</string>
+
+    <!-- Ҳифзи воридшавӣ -->
+    <string name="auth_required_title">Вуруд ба аккаунт лозим аст</string>
+    <string name="auth_required_order">Барои фармоиш додан ба аккаунт ворид шавед ё бақайд гиред.</string>
+    <string name="auth_required_consultation">Барои машварат бо духтур ба аккаунт ворид шавед ё бақайд гиред.</string>
+    <string name="auth_required_favorite">Барои нигоҳдории дӯстдоштаҳо ба аккаунт ворид шавед.</string>
+
+    <!-- Духтурон, Дорухонаҳо, Беморхонаҳо -->
+    <string name="doctor_experience">Собиқа: %1$d сол</string>
+    <string name="doctor_consult_btn">Номнавис шудан</string>
+    <string name="doctor_search_hint">Ҷустуҷӯи духтур ё ихтисос…</string>
+    <string name="pharmacy_search_hint">Ҷустуҷӯи дорухона бо ном ё кӯча…</string>
+    <string name="hospital_search_hint">Ҷустуҷӯи беморхона ё дармонгоҳ…</string>
+    <string name="pharmacy_hours">Вақти корӣ</string>
+    <string name="pharmacy_address">Суроға</string>
+    <string name="medicine_details">Дар бораи дору</string>
+    <string name="medicine_pharmacies_stock">Муқоисаи нарх дар дорухонаҳо</string>
+    <string name="medicine_analogs">Доруҳои монанд (аналогҳо)</string>
+    <string name="catalog_sort_default">Бо тарзи аввала</string>
+    <string name="catalog_sort_price_asc">Аввал арзонтар</string>
+    <string name="catalog_sort_price_desc">Аввал гаронтар</string>
+    <string name="catalog_sort_name">Бо ном (А-Я)</string>
+
+    <!-- Барасмиятдарории фармоиш (Checkout) -->
+    <string name="checkout_title">Барасмиятдарории фармоиш</string>
+    <string name="checkout_delivery_type">Тарзи гирифтан</string>
+    <string name="checkout_type_courier">Расонидан бо хаткашон</string>
+    <string name="checkout_type_pickup">Гирифтан аз дорухона</string>
+    <string name="checkout_address_label">Суроғаи расонидан (шаҳр, кӯча, хона, ҳуҷра)</string>
+    <string name="checkout_address_hint">Мисол: ш. Душанбе, кӯч. Рӯдакӣ 15, ҳуҷраи 4</string>
+    <string name="checkout_phone_label">Рақами телефон барои тамос</string>
+    <string name="checkout_comment_label">Эзоҳ ба фармоиш (ихтиёрӣ)</string>
+    <string name="checkout_comment_hint">Рамзи домофон ё талаботи расонидан</string>
+    <string name="checkout_select_pharmacy">Дорухонаро интихоб кунед</string>
+    <string name="checkout_payment_method">Тарзи пардохт</string>
+    <string name="checkout_payment_cash">Бо пули нақд ҳангоми гирифтан</string>
+    <string name="checkout_payment_card">Бо корти бонкӣ ҳангоми гирифтан</string>
+    <string name="checkout_payment_qr">Корти Миллӣ / QR-код</string>
+    <string name="checkout_order_summary">Таркиби фармоиш</string>
+    <string name="checkout_delivery_fee">Нархи расонидан</string>
+    <string name="checkout_delivery_free">Ройгон</string>
+    <string name="checkout_total_to_pay">Маблағи пардохт</string>
+    <string name="checkout_submit">Тасдиқи фармоиш</string>
+    <string name="checkout_error_address">Лутфан, суроғаи расониданро нависед</string>
+    <string name="checkout_error_phone">Лутфан, рақами телефонро нависед</string>
+    <string name="order_success">Фармоиш бомуваффақият қабул шуд!</string>
+
+    <!-- Кабинети дорухона -->
+    <string name="pharmacy_cabinet_title">Кабинети дорухона</string>
+    <string name="pharmacy_tab_orders">Фармоишҳои мизоҷон</string>
+    <string name="pharmacy_tab_inventory">Маҳсулот ва нархҳо</string>
+    <string name="pharmacy_tab_info">Маълумоти дорухона</string>
+    <string name="pharmacy_btn_add_product">Иловаи маҳсулот</string>
+    <string name="pharmacy_edit_product">Таҳрири маҳсулот</string>
+    <string name="pharmacy_delete_product">Нест кардани маҳсулот</string>
+    <string name="pharmacy_product_name_ru">Ном (русӣ)</string>
+    <string name="pharmacy_product_name_tj">Ном (тоҷикӣ)</string>
+    <string name="pharmacy_product_desc_ru">Тавсиф (русӣ)</string>
+    <string name="pharmacy_product_desc_tj">Тавсиф (тоҷикӣ)</string>
+    <string name="pharmacy_product_price">Нарх (сомонӣ)</string>
+    <string name="pharmacy_product_category">Категория</string>
+    <string name="pharmacy_order_change_status">Ивази ҳолат</string>
+    <string name="pharmacy_save_success">Маълумот сабт шуд</string>
+
+    <!-- Кабинети духтур -->
+    <string name="doctor_cabinet_title">Кабинети духтур</string>
+    <string name="doctor_tab_appointments">Номнависҳои беморон</string>
+    <string name="doctor_tab_profile">Маълумот ва қабул</string>
+    <string name="doctor_appointment_status_confirmed">Тасдиқ шуд</string>
+    <string name="doctor_appointment_status_completed">Қабул анҷом ёфт</string>
+    <string name="doctor_appointment_status_cancelled">Бекор шуд</string>
+    <string name="doctor_notes">Шикоятҳо / эзоҳи бемор</string>
+    <string name="doctor_workplace_label">Ҷои кор / дармонгоҳ</string>
+    <string name="doctor_education_label">Маълумот ва ихтисос</string>
+    <string name="doctor_experience_label">Собиқаи корӣ (сол)</string>
+
+    <!-- Муколамаи номнавис ба духтур -->
+    <string name="consultation_dialog_title">Номнавис ба машварат</string>
+    <string name="consultation_dialog_date">Рӯзи қабул</string>
+    <string name="consultation_dialog_time">Вақти қабул</string>
+    <string name="consultation_dialog_notes">Нишонаҳо ё сабаби муроҷиатро нависед</string>
+    <string name="consultation_dialog_submit">Тасдиқи номнавис</string>
+    <string name="consultation_success_notice">Номнавис бомуваффақият қабул шуд! Духтур дархостро месанҷад.</string>
+
+    <!-- Умумӣ -->
+    <string name="btn_ok">ОК</string>
+    <string name="btn_cancel">Бекор кардан</string>
+    <string name="btn_save">Сохтан</string>
+    <string name="btn_close">Пӯшидан</string>
+    <string name="btn_back">Бозгашт</string>
+    <string name="btn_next">Идома</string>
+    <string name="btn_send">Фиристодан</string>
+    <string name="loading">Боркунӣ…</string>
+    <string name="error_generic">Хатогӣ рух дод. Аз нав кӯшиш кунед.</string>
+    <string name="no_data">Маълумот нест</string>
+    <string name="demo_label">Намоишӣ</string>
+
+    <!-- Шаҳрҳо -->
+    <string name="city_dushanbe">Душанбе</string>
+    <string name="city_khujand">Хуҷанд</string>
+    <string name="city_kulob">Кӯлоб</string>
+    <string name="city_bokhtar">Бохтар</string>
+
+    <!-- Этап 10 -->
+    <string name="book_consult_title">Навбати муоина</string>
+    <string name="book_consult_to">Духтур: %1$s</string>
+    <string name="book_consult_date_label">Санаи қабул</string>
+    <string name="book_consult_date_hint">Масалан: 25.12.2024</string>
+    <string name="book_consult_time_label">Вақт</string>
+    <string name="book_consult_notes_label">Тавсифи аломатҳо (ихтиёрӣ)</string>
+    <string name="book_consult_notes_hint">Шикоятҳои худро нависед…</string>
+    <string name="book_consult_btn">Навбат гиред</string>
+    <string name="book_consult_cancel">Бекор кардан</string>
+    <string name="book_consult_success">Шумо бо муваффақият навбат гирифтед!</string>
+    <string name="book_consult_fill_fields">Санаи қабул ва вақтро нишон диҳед</string>
+    <!--  11 -->
+    <!-- Stage 11: Quick Order -->
+    <string name="quick_order_search_hint">Номи дорувории худро нависед…</string>
+    <string name="quick_order_go_cart">Ба сабад</string>
+    <string name="quick_order_not_found">Аз рӯи дархости «%1$s» ҳеҷ чиз ёфт нашуд</string>
+    <string name="quick_order_results_count">Ёфт шуд: %1$d</string>
+    <string name="quick_order_hint_title">ҷустуҷӯи зуди дорухо</string>
+    <string name="quick_order_hint_body">Номи дорувории худро нависед — мо онро дар феҳрист меёбем</string>
+    <string name="quick_order_tip_search">ҷустуҷӯ бо ном</string>
+    <string name="quick_order_tip_cart">Ба сабад илова кунед</string>
+    <string name="quick_order_tip_delivery">Фармоишро расмӣ кунед</string>
+    <string name="quick_order_add_btn">Ба сабад</string>
+
+
+    <!-- Этап 12: Панели маъмур -->
+    <string name="admin_cabinet_title">Панели маъмур</string>
+    <string name="admin_tab_stats">Шарҳ</string>
+    <string name="admin_tab_users">Корбарон</string>
+    <string name="admin_tab_moderation">Модератсия</string>
+    <string name="admin_tab_orders">Фармоишҳо</string>
+    <string name="admin_stats_users">Корбарон</string>
+    <string name="admin_stats_orders">Ҳамаи фармоишҳо</string>
+    <string name="admin_stats_revenue">Даромад (сом.)</string>
+    <string name="admin_stats_consults">Машваратҳо</string>
+    <string name="admin_stats_doctors">Духтурон</string>
+    <string name="admin_stats_pharmacies">Дорухонаҳо</string>
+    <string name="admin_stats_medicines">Доруҳо дар феҳрист</string>
+    <string name="admin_pending_count">Дар баррасӣ: %1$d</string>
+    <string name="admin_filter_all">Ҳама</string>
+    <string name="admin_change_role">Нақш</string>
+    <string name="admin_doctors_subtab">Духтурон</string>
+    <string name="admin_pharmacies_subtab">Дорухонаҳо</string>
+    <string name="admin_approve">Тасдиқ кардан</string>
+    <string name="admin_reject">Рад кардан</string>
+    <string name="admin_status_approved">Тасдиқ шуд</string>
+    <string name="admin_status_pending">Дар баррасӣ</string>
+    <string name="admin_status_rejected">Рад шуд</string>
+    <string name="admin_no_items">Рӯйхат холӣ аст</string>
+
+    <!-- Этап 13: Бахши Бештар ва Дар бораи барнома -->
+    <string name="more_section_services">Хизматрасониҳо</string>
+    <string name="more_section_personal">Шахсӣ</string>
+    <string name="more_section_other">Дигар</string>
+    <string name="more_login_title">Ба ҳисоб ворид шавед</string>
+    <string name="more_login_subtitle">Барои фармоишҳо, мунтахаб ва таърих</string>
+    <string name="more_my_profile">Профили ман</string>
+    <string name="more_tap_to_view">Барои дидан пахш кунед</string>
+    <string name="more_consultations">Машваратҳои ман</string>
+    <string name="about_version">Версияи 1.0.0</string>
+    <string name="btn_on_map">Дар харита</string>
+
+    <!-- Танзимоти сервер ва Telegram -->
+    <string name="admin_server_title">API ва Telegram-бот</string>
+    <string name="admin_server_url_label">URL-и сервер</string>
+    <string name="admin_server_url_hint">http://10.0.2.2:8080</string>
+    <string name="admin_tg_token_label">Telegram Bot Token</string>
+    <string name="admin_tg_chat_label">Telegram Chat ID</string>
+    <string name="admin_server_saved">Танзимот захира шуданд</string>
+    <string name="admin_server_test">Санҷиш</string>
+    <string name="admin_server_ok">Пайвастшавӣ муваффақ!</string>
+    <string name="admin_server_fail">Сервер ё Telegram ҷавоб намедиҳад</string>
+</resources>

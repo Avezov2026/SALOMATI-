@@ -1,0 +1,12 @@
+﻿**/build/
+.gradle/
+**/.gradle/
+.idea/
+**/.idea/
+local.properties
+**/local.properties
+*.iml
+*.db
+*.sqlite*
+.env
+**/.env

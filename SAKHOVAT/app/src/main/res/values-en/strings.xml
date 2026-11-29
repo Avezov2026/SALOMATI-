@@ -1,0 +1,368 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- App name -->
+    <string name="app_name">SALOMATI</string>
+    <string name="app_tagline">Medical Platform</string>
+
+    <!-- Language selection -->
+    <string name="select_language">Select Language</string>
+    <string name="select_language_subtitle">Choose your preferred language. You can change it later in settings.</string>
+    <string name="lang_tajik">Тоҷикӣ</string>
+    <string name="lang_russian">Русский</string>
+    <string name="lang_english">English</string>
+    <string name="btn_continue">Continue</string>
+
+    <!-- Home screen -->
+    <string name="home_search_title">Search in Pharmacies</string>
+    <string name="home_city_hint">Select City</string>
+    <string name="home_search_hint">Search medicines, vitamins…</string>
+    <string name="home_banner_title">Discounts up to 30%</string>
+    <string name="home_banner_subtitle">Best offers today!</string>
+    <string name="home_products_day">Products of the Day</string>
+    <string name="home_stat_pharmacies">pharmacies</string>
+    <string name="home_stat_doctors">doctors</string>
+    <string name="home_see_all">All products</string>
+
+    <!-- Categories -->
+    <string name="category_pharmacies_map">Pharmacies on Map</string>
+    <string name="category_hospitals">Hospitals</string>
+    <string name="category_women">For Women</string>
+    <string name="category_doctors">Doctors</string>
+    <string name="category_medicines">Medicines</string>
+    <string name="category_vitamins">Vitamins</string>
+    <string name="category_cosmetics">Cosmetics</string>
+    <string name="category_optics">Optics</string>
+    <string name="category_medical">Medical Equipment</string>
+    <string name="category_children">Children\'s Products</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_quick_order">Quick Order</string>
+    <string name="nav_more">More</string>
+
+    <!-- Catalog -->
+    <string name="catalog_title">Catalog</string>
+    <string name="catalog_all">All</string>
+    <string name="catalog_empty">No products found</string>
+    <string name="catalog_add_to_cart">Add to Cart</string>
+    <string name="catalog_add_favorite">Add to Favorites</string>
+    <string name="catalog_remove_favorite">Remove from Favorites</string>
+    <string name="catalog_in_stock">In Stock</string>
+    <string name="catalog_out_of_stock">Out of Stock</string>
+    <string name="catalog_somoni">somoni</string>
+
+    <!-- Cart -->
+    <string name="cart_title">Cart</string>
+    <string name="cart_empty">Your cart is empty</string>
+    <string name="cart_total">Total</string>
+    <string name="cart_checkout">Place Order</string>
+    <string name="cart_clear">Clear Cart</string>
+    <string name="cart_quantity">Quantity</string>
+
+    <!-- Quick order -->
+    <string name="quick_order_title">Quick Order</string>
+    <string name="quick_order_subtitle">Enter a medicine name — we\'ll find it in nearby pharmacies</string>
+
+    <!-- More -->
+    <string name="more_title">More</string>
+    <string name="more_pharmacies">Pharmacies</string>
+    <string name="more_doctors">Doctors</string>
+    <string name="more_hospitals">Hospitals</string>
+    <string name="more_favorites">Favorites</string>
+    <string name="more_orders">My Orders</string>
+    <string name="more_profile">Profile</string>
+    <string name="more_settings">Settings</string>
+    <string name="more_language">Language</string>
+    <string name="more_about">About</string>
+
+    <!-- Auth -->
+    <string name="auth_login_title">Sign In</string>
+    <string name="auth_register_title">Create Account</string>
+    <string name="auth_phone">Phone Number</string>
+    <string name="auth_phone_hint">+992XXXXXXXXX</string>
+    <string name="auth_password">Password</string>
+    <string name="auth_confirm_password">Confirm Password</string>
+    <string name="auth_first_name">First Name</string>
+    <string name="auth_last_name">Last Name</string>
+    <string name="auth_email">Email</string>
+    <string name="auth_birth_date">Date of Birth (optional)</string>
+    <string name="auth_btn_login">Sign In</string>
+    <string name="auth_btn_register">Register</string>
+    <string name="auth_no_account">No account? Register</string>
+    <string name="auth_has_account">Already have an account? Sign In</string>
+    <string name="auth_or">or</string>
+    <string name="auth_as_client">As Client</string>
+    <string name="auth_as_doctor">As Doctor</string>
+    <string name="auth_as_pharmacy">As Pharmacy</string>
+    <string name="auth_select_role">Account Type</string>
+    <string name="auth_specialty">Doctor Specialty</string>
+    <string name="auth_education">Education / University</string>
+    <string name="auth_experience">Work Experience (years)</string>
+    <string name="auth_workplace">Current Workplace</string>
+    <string name="auth_documents">Diploma or License Number</string>
+    <string name="auth_pharmacy_name">Pharmacy Name</string>
+    <string name="auth_pharmacy_address">Physical Address</string>
+    <string name="auth_city">City</string>
+    <string name="auth_license">Pharmacy License Number</string>
+    <string name="auth_working_hours">Working Hours</string>
+    <string name="auth_doctor_pending_notice">Your application has been submitted for administrator review. Once verified, your profile will appear in the doctors directory.</string>
+    <string name="auth_pharmacy_pending_notice">Pharmacy registration submitted for administrator review. Once verified, the pharmacy will be visible in the catalog.</string>
+    <string name="role_client">Client</string>
+    <string name="role_doctor">Doctor</string>
+    <string name="role_pharmacy">Pharmacy Owner</string>
+    <string name="role_admin">Administrator</string>
+
+    <!-- Auth errors -->
+    <string name="err_fill_required">Please fill in all required fields</string>
+    <string name="err_password_short">Password must be at least 6 characters</string>
+    <string name="err_passwords_mismatch">Passwords do not match</string>
+    <string name="err_phone_invalid">Enter a valid number +992XXXXXXXXX</string>
+    <string name="err_phone_exists">This number is already registered</string>
+    <string name="err_wrong_credentials">Wrong phone number or password</string>
+    <string name="err_create_account">Could not create account. Please check your data.</string>
+
+    <!-- Profile -->
+    <string name="profile_title">My Profile</string>
+    <string name="profile_phone">Phone</string>
+    <string name="profile_email">Email</string>
+    <string name="profile_birth_date">Date of Birth</string>
+    <string name="profile_change_photo">Change Photo</string>
+    <string name="profile_delete_photo">Delete Photo</string>
+    <string name="profile_my_orders">My Orders</string>
+    <string name="profile_favorites">Favorites</string>
+    <string name="profile_consultations">My Consultations</string>
+    <string name="profile_settings">Account Settings</string>
+    <string name="profile_logout">Sign Out</string>
+    <string name="profile_items_in_cart">Items in Cart</string>
+
+    <!-- Order statuses -->
+    <string name="status_new">New Order</string>
+    <string name="status_pending">Pending Confirmation</string>
+    <string name="status_confirmed">Confirmed</string>
+    <string name="status_assembling">Being Assembled</string>
+    <string name="status_courier">Handed to Courier</string>
+    <string name="status_delivered">Delivered</string>
+    <string name="status_cancelled">Cancelled</string>
+
+    <!-- Application statuses -->
+    <string name="application_pending">Under Review</string>
+    <string name="application_approved">Approved</string>
+    <string name="application_rejected">Rejected</string>
+
+    <!-- Orders and consultations -->
+    <string name="orders_empty">You have no orders yet</string>
+    <string name="orders_start_shopping">Browse Catalog</string>
+    <string name="order_number">Order #%1$d</string>
+    <string name="order_date">Order Date</string>
+    <string name="order_delivery_address">Delivery Address</string>
+    <string name="order_pharmacy">Pharmacy</string>
+    <string name="order_type_delivery">Courier Delivery</string>
+    <string name="order_type_pickup">Pharmacy Pickup</string>
+    <string name="consultations_empty">You have no doctor appointments yet</string>
+    <string name="consultations_find_doctor">Find a Doctor</string>
+    <string name="consultation_with_doctor">Doctor Consultation</string>
+    <string name="consultation_date_time">Date &amp; Time</string>
+    <string name="consultation_status_pending">Pending Doctor Confirmation</string>
+    <string name="consultation_status_confirmed">Confirmed by Doctor</string>
+    <string name="consultation_status_completed">Completed</string>
+    <string name="consultation_status_cancelled">Cancelled</string>
+    <string name="account_settings_title">Account Settings</string>
+    <string name="account_settings_saved">Changes saved successfully!</string>
+    <string name="account_change_password">Change Password</string>
+    <string name="account_old_password">Current Password</string>
+    <string name="account_new_password">New Password</string>
+    <string name="err_old_password_wrong">Incorrect current password</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_language">App Language</string>
+    <string name="settings_change_language">Change Language</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_about">About App</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_privacy">Privacy Policy</string>
+    <string name="settings_terms">Terms of Use</string>
+
+    <!-- Notifications -->
+    <string name="notifications_title">Notifications</string>
+    <string name="notifications_empty">No notifications</string>
+
+    <!-- About -->
+    <string name="about_title">About</string>
+    <string name="about_description">SALOMATI — Tajikistan\'s modern medical platform. Find medicines, pharmacies and doctors.</string>
+
+    <!-- Auth protection -->
+    <string name="auth_required_title">Sign In Required</string>
+    <string name="auth_required_order">Please sign in or register to place your order.</string>
+    <string name="auth_required_consultation">Please sign in or register to book a consultation with a doctor.</string>
+    <string name="auth_required_favorite">Please sign in to sync favorites to your account.</string>
+
+    <!-- Doctors, Pharmacies, Hospitals -->
+    <string name="doctor_experience">Experience: %1$d years</string>
+    <string name="doctor_consult_btn">Book Consultation</string>
+    <string name="doctor_search_hint">Search doctor or specialty…</string>
+    <string name="pharmacy_search_hint">Search pharmacy by name or street…</string>
+    <string name="hospital_search_hint">Search hospital or clinic…</string>
+    <string name="pharmacy_hours">Working hours</string>
+    <string name="pharmacy_address">Address</string>
+    <string name="medicine_details">About medicine</string>
+    <string name="medicine_pharmacies_stock">Price comparison in pharmacies</string>
+    <string name="medicine_analogs">Similar medicines (analogs)</string>
+    <string name="catalog_sort_default">Default</string>
+    <string name="catalog_sort_price_asc">Price: Low to High</string>
+    <string name="catalog_sort_price_desc">Price: High to Low</string>
+    <string name="catalog_sort_name">By name (A-Z)</string>
+
+    <!-- Checkout -->
+    <string name="checkout_title">Checkout</string>
+    <string name="checkout_delivery_type">Delivery method</string>
+    <string name="checkout_type_courier">Courier delivery</string>
+    <string name="checkout_type_pickup">Pickup from pharmacy</string>
+    <string name="checkout_address_label">Delivery address (city, street, house, apt)</string>
+    <string name="checkout_address_hint">E.g.: Dushanbe, Rudaki 15, apt 4</string>
+    <string name="checkout_phone_label">Contact phone</string>
+    <string name="checkout_comment_label">Order comment (optional)</string>
+    <string name="checkout_comment_hint">Intercom code or delivery instructions</string>
+    <string name="checkout_select_pharmacy">Select pharmacy for pickup</string>
+    <string name="checkout_payment_method">Payment method</string>
+    <string name="checkout_payment_cash">Cash upon receipt</string>
+    <string name="checkout_payment_card">Bank card upon receipt</string>
+    <string name="checkout_payment_qr">Korti Milli / QR code</string>
+    <string name="checkout_order_summary">Order summary</string>
+    <string name="checkout_delivery_fee">Delivery fee</string>
+    <string name="checkout_delivery_free">Free</string>
+    <string name="checkout_total_to_pay">Total to pay</string>
+    <string name="checkout_submit">Confirm order</string>
+    <string name="checkout_error_address">Please specify a delivery address</string>
+    <string name="checkout_error_phone">Please enter a contact phone</string>
+    <string name="order_success">Order placed successfully!</string>
+
+    <!-- Pharmacy Cabinet -->
+    <string name="pharmacy_cabinet_title">Pharmacy Cabinet</string>
+    <string name="pharmacy_tab_orders">Customer Orders</string>
+    <string name="pharmacy_tab_inventory">Products &amp; Prices</string>
+    <string name="pharmacy_tab_info">Pharmacy Info</string>
+    <string name="pharmacy_btn_add_product">Add Product</string>
+    <string name="pharmacy_edit_product">Edit Product</string>
+    <string name="pharmacy_delete_product">Delete Product</string>
+    <string name="pharmacy_product_name_ru">Name (Russian)</string>
+    <string name="pharmacy_product_name_tj">Name (Tajik)</string>
+    <string name="pharmacy_product_desc_ru">Description (Russian)</string>
+    <string name="pharmacy_product_desc_tj">Description (Tajik)</string>
+    <string name="pharmacy_product_price">Price (Somoni)</string>
+    <string name="pharmacy_product_category">Category</string>
+    <string name="pharmacy_order_change_status">Change Status</string>
+    <string name="pharmacy_save_success">Saved successfully</string>
+
+    <!-- Doctor Cabinet -->
+    <string name="doctor_cabinet_title">Doctor Cabinet</string>
+    <string name="doctor_tab_appointments">Patient Appointments</string>
+    <string name="doctor_tab_profile">Profile &amp; Clinic</string>
+    <string name="doctor_appointment_status_confirmed">Confirmed</string>
+    <string name="doctor_appointment_status_completed">Completed</string>
+    <string name="doctor_appointment_status_cancelled">Cancelled</string>
+    <string name="doctor_notes">Patient symptoms / notes</string>
+    <string name="doctor_workplace_label">Workplace / clinic</string>
+    <string name="doctor_education_label">Education &amp; qualifications</string>
+    <string name="doctor_experience_label">Work experience (years)</string>
+
+    <!-- Book consultation dialog -->
+    <string name="consultation_dialog_title">Book Consultation</string>
+    <string name="consultation_dialog_date">Appointment Date</string>
+    <string name="consultation_dialog_time">Appointment Time</string>
+    <string name="consultation_dialog_notes">Describe your symptoms or reason for visit</string>
+    <string name="consultation_dialog_submit">Confirm Booking</string>
+    <string name="consultation_success_notice">Appointment booked successfully! The doctor will review your request.</string>
+
+    <!-- General -->
+    <string name="btn_ok">OK</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="btn_save">Save</string>
+    <string name="btn_close">Close</string>
+    <string name="btn_back">Back</string>
+    <string name="btn_next">Next</string>
+    <string name="btn_send">Send</string>
+    <string name="loading">Loading…</string>
+    <string name="error_generic">An error occurred. Please try again.</string>
+    <string name="no_data">No data yet</string>
+    <string name="demo_label">Demo</string>
+
+    <!-- Cities -->
+    <string name="city_dushanbe">Dushanbe</string>
+    <string name="city_khujand">Khujand</string>
+    <string name="city_kulob">Kulob</string>
+    <string name="city_bokhtar">Bokhtar</string>
+
+    <!-- Stage 10 -->
+    <string name="book_consult_title">Book a Consultation</string>
+    <string name="book_consult_to">Doctor: %1$s</string>
+    <string name="book_consult_date_label">Appointment Date</string>
+    <string name="book_consult_date_hint">E.g.: 25.12.2024</string>
+    <string name="book_consult_time_label">Time</string>
+    <string name="book_consult_notes_label">Symptoms Description (optional)</string>
+    <string name="book_consult_notes_hint">Describe your complaints…</string>
+    <string name="book_consult_btn">Book Now</string>
+    <string name="book_consult_cancel">Cancel</string>
+    <string name="book_consult_success">You have successfully booked an appointment!</string>
+    <string name="book_consult_fill_fields">Please enter appointment date and time</string>
+    <!-- Stage 11 -->
+    <string name="quick_order_search_hint">Enter medicine name…</string>
+    <string name="quick_order_go_cart">Go to Cart</string>
+    <string name="quick_order_not_found">Nothing found for \"%1$s\"</string>
+    <string name="quick_order_results_count">Found: %1$d</string>
+    <string name="quick_order_hint_title">Quick Medicine Search</string>
+    <string name="quick_order_hint_body">Start typing a medicine name — we\'ll find it in the catalog and help you add it to cart</string>
+    <string name="quick_order_tip_search">Search by name</string>
+    <string name="quick_order_tip_cart">Add to cart</string>
+    <string name="quick_order_tip_delivery">Place your order</string>
+    <string name="quick_order_add_btn">Add to Cart</string>
+
+    <!-- Stage 12: Admin Panel -->
+    <string name="admin_cabinet_title">Admin Panel</string>
+    <string name="admin_tab_stats">Overview</string>
+    <string name="admin_tab_users">Users</string>
+    <string name="admin_tab_moderation">Moderation</string>
+    <string name="admin_tab_orders">Orders</string>
+    <string name="admin_stats_users">Users</string>
+    <string name="admin_stats_orders">Total Orders</string>
+    <string name="admin_stats_revenue">Revenue (TJS)</string>
+    <string name="admin_stats_consults">Consultations</string>
+    <string name="admin_stats_doctors">Doctors</string>
+    <string name="admin_stats_pharmacies">Pharmacies</string>
+    <string name="admin_stats_medicines">Medicines in Catalog</string>
+    <string name="admin_pending_count">Pending: %1$d</string>
+    <string name="admin_filter_all">All</string>
+    <string name="admin_change_role">Role</string>
+    <string name="admin_doctors_subtab">Doctors</string>
+    <string name="admin_pharmacies_subtab">Pharmacies</string>
+    <string name="admin_approve">Approve</string>
+    <string name="admin_reject">Reject</string>
+    <string name="admin_status_approved">Approved</string>
+    <string name="admin_status_pending">Pending</string>
+    <string name="admin_status_rejected">Rejected</string>
+    <string name="admin_no_items">List is empty</string>
+
+    <!-- Stage 13: More & About -->
+    <string name="more_section_services">Services</string>
+    <string name="more_section_personal">Personal</string>
+    <string name="more_section_other">Other</string>
+    <string name="more_login_title">Sign in to your account</string>
+    <string name="more_login_subtitle">For orders, favorites and history</string>
+    <string name="more_my_profile">My Profile</string>
+    <string name="more_tap_to_view">Tap to view</string>
+    <string name="more_consultations">My Consultations</string>
+    <string name="about_version">Version 1.0.0</string>
+    <string name="btn_on_map">On Map</string>
+
+    <!-- Server & Telegram settings -->
+    <string name="admin_server_title">API &amp; Telegram Bot</string>
+    <string name="admin_server_url_label">Server URL</string>
+    <string name="admin_server_url_hint">http://10.0.2.2:8080</string>
+    <string name="admin_tg_token_label">Telegram Bot Token</string>
+    <string name="admin_tg_chat_label">Telegram Chat ID</string>
+    <string name="admin_server_saved">Integration settings saved</string>
+    <string name="admin_server_test">Test</string>
+    <string name="admin_server_ok">Connection successful!</string>
+    <string name="admin_server_fail">No response from server / Telegram</string>
+</resources>
