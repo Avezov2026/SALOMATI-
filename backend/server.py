@@ -7,6 +7,10 @@ from urllib.parse import urlsplit
 
 import psycopg
 from psycopg.rows import dict_row
+import hashlib
+import hmac
+import secrets
+import time
 
 PORT = int(os.environ.get("PORT", os.environ.get("SALOMATI_PORT", "8080")))
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
@@ -23,7 +27,6 @@ def get_db():
         DATABASE_URL,
         row_factory=dict_row
     )
-
 
 def init_db():
     with get_db() as conn:
@@ -57,8 +60,120 @@ def init_db():
             )
         """)
 
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id BIGSERIAL PRIMARY KEY,
+                first_name TEXT NOT NULL,
+                last_name TEXT NOT NULL DEFAULT '',
+                phone TEXT NOT NULL UNIQUE,
+                email TEXT DEFAULT '',
+                birth_date TEXT DEFAULT '',
+                password_salt TEXT NOT NULL,
+                password_hash TEXT NOT NULL,
+                role TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending',
+                created_at BIGINT NOT NULL
+            )
+        """)
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS doctors (
+                id BIGSERIAL PRIMARY KEY,
+                user_id BIGINT UNIQUE REFERENCES users(id),
+                full_name TEXT NOT NULL,
+                phone TEXT NOT NULL,
+                email TEXT DEFAULT '',
+                specialty TEXT DEFAULT '',
+                education TEXT DEFAULT '',
+                experience_years INTEGER DEFAULT 0,
+                workplace TEXT DEFAULT '',
+                documents TEXT DEFAULT '',
+                city TEXT DEFAULT 'Душанбе',
+                status TEXT DEFAULT 'pending'
+            )
+        """)
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS pharmacies (
+                id BIGSERIAL PRIMARY KEY,
+                user_id BIGINT UNIQUE REFERENCES users(id),
+                name TEXT NOT NULL,
+                owner_name TEXT DEFAULT '',
+                phone TEXT NOT NULL,
+                email TEXT DEFAULT '',
+                city TEXT DEFAULT 'Душанбе',
+                address TEXT DEFAULT '',
+                working_hours TEXT DEFAULT '08:00 - 22:00',
+                license_number TEXT DEFAULT '',
+                status TEXT DEFAULT 'pending'
+            )
+        """)
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS sessions (
+                id BIGSERIAL PRIMARY KEY,
+                user_id BIGINT NOT NULL REFERENCES users(id),
+                token_hash TEXT NOT NULL UNIQUE,
+                created_at BIGINT NOT NULL
+            )
+        """)
+
     print("[Database] PostgreSQL connected and tables ready")
 
+def hash_password(password, salt=None):
+    if salt is None:
+        salt = secrets.token_hex(16)
+
+    password_hash = hashlib.pbkdf2_hmac(
+        "sha256",
+        password.encode("utf-8"),
+        bytes.fromhex(salt),
+        120000
+    ).hex()
+
+    return salt, password_hash
+
+
+def verify_password(password, salt, saved_hash):
+    _, password_hash = hash_password(password, salt)
+
+    return hmac.compare_digest(password_hash, saved_hash)
+
+
+def create_session(user_id):
+    token = secrets.token_urlsafe(32)
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+    with get_db() as conn:
+        conn.execute(
+            """
+            INSERT INTO sessions (user_id, token_hash, created_at)
+            VALUES (%s, %s, %s)
+            """,
+            (user_id, token_hash, int(time.time()))
+        )
+
+    return token
+
+
+def get_user_by_token(token):
+    if not token:
+        return None
+
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+    with get_db() as conn:
+        user = conn.execute(
+            """
+            SELECT users.*
+            FROM users
+            JOIN sessions ON sessions.user_id = users.id
+            WHERE sessions.token_hash = %s
+            """,
+            (token_hash,)
+        ).fetchone()
+
+    return user
 
 def send_telegram(message: str):
     if not TG_TOKEN or not TG_CHAT_ID:
@@ -116,6 +231,189 @@ class SalomatiHandler(BaseHTTPRequestHandler):
 
         self.end_headers()
 
+    def _get_current_user(self):
+        auth = self.headers.get("Authorization", "")
+        if not auth.startswith("Bearer "):
+            return None
+
+        return get_user_by_token(auth[7:].strip())
+
+    def _register_user(self, data):
+        first_name = str(data.get("firstName", "")).strip()
+        last_name = str(data.get("lastName", "")).strip()
+        phone = str(data.get("phone", "")).strip()
+        email = str(data.get("email", "")).strip()
+        password = str(data.get("password", ""))
+        role = str(data.get("role", "client")).strip()
+
+        if not first_name or not phone or len(password) < 6:
+            self._send_json(400, {
+                "error": "Заполните имя, телефон и пароль (минимум 6 символов)"
+            })
+            return
+
+        if role not in ("client", "doctor", "pharmacy"):
+            self._send_json(400, {"error": "Invalid role"})
+            return
+
+        status = "approved" if role == "client" else "pending"
+        salt, password_hash = hash_password(password)
+
+        try:
+            with get_db() as conn:
+                row = conn.execute(
+                    """
+                    INSERT INTO users (
+                        first_name, last_name, phone, email,
+                        birth_date, password_salt, password_hash,
+                        role, status, created_at
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    RETURNING id
+                    """,
+                    (
+                        first_name, last_name, phone, email,
+                        data.get("birthDate", ""),
+                        salt, password_hash, role, status, int(time.time())
+                    )
+                ).fetchone()
+
+                user_id = row["id"]
+
+                if role == "doctor":
+                    conn.execute(
+                        """
+                        INSERT INTO doctors (
+                            user_id, full_name, phone, email,
+                            specialty, education, experience_years,
+                            workplace, documents, city, status
+                        )
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        """,
+                        (
+                            user_id,
+                            data.get("fullName", first_name),
+                            phone, email,
+                            data.get("specialty", ""),
+                            data.get("education", ""),
+                            int(data.get("experienceYears", 0)),
+                            data.get("workplace", ""),
+                            data.get("documents", ""),
+                            data.get("city", ""),
+                            status
+                        )
+                    )
+
+                elif role == "pharmacy":
+                    conn.execute(
+                        """
+                        INSERT INTO pharmacies (
+                            user_id, name, owner_name, phone, email,
+                            city, address, working_hours,
+                            license_number, status
+                        )
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        """,
+                        (
+                            user_id,
+                            data.get("pharmacyName", ""),
+                            data.get("ownerName", ""),
+                            phone, email,
+                            data.get("city", ""),
+                            data.get("address", ""),
+                            data.get("workingHours", ""),
+                            data.get("licenseNumber", ""),
+                            status
+                        )
+                    )
+
+            token = create_session(user_id)
+
+            self._send_json(201, {
+                "ok": True,
+                "userId": user_id,
+                "role": role,
+                "status": status,
+                "token": token
+            })
+
+        except psycopg.errors.UniqueViolation:
+            self._send_json(409, {"error": "Этот телефон уже зарегистрирован"})
+
+    def _login_user(self, data):
+        phone = str(data.get("phone", "")).strip()
+        password = str(data.get("password", ""))
+
+        admin_phone = os.environ.get("SALOMATI_ADMIN_PHONE", "").strip()
+        admin_password = os.environ.get("SALOMATI_ADMIN_PASSWORD", "")
+
+        if admin_phone and admin_password and phone == admin_phone:
+            if not hmac.compare_digest(password, admin_password):
+                self._send_json(401, {"error": "Неверный телефон или пароль"})
+                return
+
+            with get_db() as conn:
+                row = conn.execute(
+                    "SELECT id FROM users WHERE phone = %s",
+                    (admin_phone,)
+                ).fetchone()
+
+                if row:
+                    user_id = row["id"]
+                    conn.execute(
+                        "UPDATE users SET role = 'admin', status = 'approved' WHERE id = %s",
+                        (user_id,)
+                    )
+                else:
+                    salt, password_hash = hash_password(admin_password)
+                    row = conn.execute(
+                        """
+                        INSERT INTO users (
+                            first_name, last_name, phone, email,
+                            birth_date, password_salt, password_hash,
+                            role, status, created_at
+                        )
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        RETURNING id
+                        """,
+                        (
+                            "Администратор", "SALOMATI", admin_phone,
+                            "admin@salomati.tj", "", salt, password_hash,
+                            "admin", "approved", int(time.time())
+                        )
+                    ).fetchone()
+                    user_id = row["id"]
+
+            token = create_session(user_id)
+            self._send_json(200, {
+                "ok": True, "userId": user_id,
+                "role": "admin", "status": "approved",
+                "token": token
+            })
+            return
+
+        with get_db() as conn:
+            user = conn.execute(
+                "SELECT * FROM users WHERE phone = %s",
+                (phone,)
+            ).fetchone()
+
+        if not user or not verify_password(
+            password, user["password_salt"], user["password_hash"]
+        ):
+            self._send_json(401, {"error": "Неверный телефон или пароль"})
+            return
+
+        token = create_session(user["id"])
+
+        self._send_json(200, {
+            "ok": True,
+            "userId": user["id"],
+            "role": user["role"],
+            "status": user["status"],
+            "token": token
+        })
+
     def do_GET(self):
         path = urlsplit(self.path).path
 
@@ -165,11 +463,37 @@ class SalomatiHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         try:
             data = self._read_json()
+            path = urlsplit(self.path).path
         except Exception:
             self._send_json(400, {"error": "Invalid JSON"})
             return
 
         path = urlsplit(self.path).path
+
+        if path == "/api/auth/register":
+            self._register_user(data)
+            return
+
+        if path == "/api/auth/login":
+            self._login_user(data)
+            return
+
+        if path == "/api/auth/me":
+            user = self._get_current_user()
+
+            if not user:
+                self._send_json(401, {"error": "Unauthorized"})
+                return
+
+            self._send_json(200, {
+                "userId": user["id"],
+                "firstName": user["first_name"],
+                "lastName": user["last_name"],
+                "phone": user["phone"],
+                "role": user["role"],
+                "status": user["status"]
+            })
+            return
 
         try:
             if path == "/api/orders":
