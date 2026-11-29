@@ -414,6 +414,7 @@ class SalomatiHandler(BaseHTTPRequestHandler):
             "token": token
         })
 
+    
     def do_GET(self):
         path = urlsplit(self.path).path
 
@@ -436,7 +437,87 @@ class SalomatiHandler(BaseHTTPRequestHandler):
                 })
                 return
 
+            # Проверяем администратора
+            if path.startswith("/api/admin/") or path in (
+                "/api/orders",
+                "/api/consultations"
+            ):
+                admin = self._get_current_user()
+
+                if not admin or admin.get("role") != "admin":
+                    self._send_json(403, {
+                        "error": "Admin access required"
+                    })
+                    return
+
+            if path == "/api/admin/users":
+                with get_db() as conn:
+                    rows = conn.execute("""
+                        SELECT id, first_name, last_name, phone,
+                            email, role, status, created_at
+                        FROM users
+                        ORDER BY id DESC
+                    """).fetchall()
+
+                self._send_json(200, {"users": rows})
+                return
+
+            if path == "/api/admin/doctors":
+                with get_db() as conn:
+                    rows = conn.execute("""
+                        SELECT
+                            d.user_id,
+                            d.full_name,
+                            d.phone,
+                            d.email,
+                            d.specialty,
+                            d.education,
+                            d.experience_years,
+                            d.workplace,
+                            d.documents,
+                            d.city,
+                            d.status,
+                            u.created_at
+                        FROM doctors d
+                        JOIN users u ON u.id = d.user_id
+                        ORDER BY d.user_id DESC
+                    """).fetchall()
+
+                self._send_json(200, {"doctors": rows})
+                return
+
+            if path == "/api/admin/pharmacies":
+                with get_db() as conn:
+                    rows = conn.execute("""
+                        SELECT
+                            p.user_id,
+                            p.name,
+                            p.owner_name,
+                            p.phone,
+                            p.email,
+                            p.city,
+                            p.address,
+                            p.working_hours,
+                            p.license_number,
+                            p.status,
+                            u.created_at
+                        FROM pharmacies p
+                        JOIN users u ON u.id = p.user_id
+                        ORDER BY p.user_id DESC
+                    """).fetchall()
+
+                self._send_json(200, {"pharmacies": rows})
+                return
+
             if path == "/api/orders":
+                client = self._get_current_user()
+
+                if not client or client.get("role") != "client":
+                    self._send_json(401, {"error": "Unauthorized"})
+                    return
+
+                client_id = client["id"]
+
                 with get_db() as conn:
                     rows = conn.execute(
                         "SELECT * FROM orders ORDER BY id DESC"
@@ -460,6 +541,7 @@ class SalomatiHandler(BaseHTTPRequestHandler):
             print(f"[GET] Error: {exc}")
             self._send_json(500, {"error": "Server error"})
 
+
     def do_POST(self):
         try:
             data = self._read_json()
@@ -467,8 +549,6 @@ class SalomatiHandler(BaseHTTPRequestHandler):
         except Exception:
             self._send_json(400, {"error": "Invalid JSON"})
             return
-
-        path = urlsplit(self.path).path
 
         if path == "/api/auth/register":
             self._register_user(data)
@@ -495,9 +575,82 @@ class SalomatiHandler(BaseHTTPRequestHandler):
             })
             return
 
-        try:
-            if path == "/api/orders":
+        # Одобрение или отклонение заявок врачей и аптек
+        if path.startswith("/api/admin/doctors/") or path.startswith("/api/admin/pharmacies/"):
+            admin = self._get_current_user()
+
+            if not admin or admin.get("role") != "admin":
+                self._send_json(403, {"error": "Admin access required"})
+                return
+
+            parts = path.strip("/").split("/")
+
+            if len(parts) != 5 or parts[3] != "status":
+                self._send_json(404, {"error": "Not found"})
+                return
+
+            try:
+                user_id = int(parts[2])
+            except ValueError:
+                self._send_json(400, {"error": "Invalid user ID"})
+                return
+
+            new_status = data.get("status")
+
+            if new_status not in ("approved", "rejected", "pending"):
+                self._send_json(400, {"error": "Invalid status"})
+                return
+
+            table = "doctors" if parts[1] == "doctors" else "pharmacies"
+
+            try:
                 with get_db() as conn:
+                    result = conn.execute(
+                        f"UPDATE {table} SET status = %s WHERE user_id = %s",
+                        (new_status, user_id)
+                    )
+
+                    if result.rowcount == 0:
+                        self._send_json(404, {"error": "Profile not found"})
+                        return
+
+                    conn.execute(
+                        "UPDATE users SET status = %s WHERE id = %s",
+                        (new_status, user_id)
+                    )
+
+                self._send_json(200, {
+                    "ok": True,
+                    "userId": user_id,
+                    "status": new_status
+                })
+            except Exception as exc:
+                print(f"[ADMIN STATUS] Error: {exc}")
+                self._send_json(500, {"error": "Server error"})
+
+            return
+
+        try:
+            
+            if path == "/api/orders":
+                client = self._get_current_user()
+
+                if not client or client.get("role") != "client":
+                    self._send_json(401, {"error": "Unauthorized"})
+                    return
+
+                client_id = client["id"]
+
+                with get_db() as conn:
+                    user = conn.execute(
+                        """
+                        SELECT first_name, last_name, phone
+                        FROM users
+                        WHERE id = %s
+                        """,
+                        (client_id,)
+                    ).fetchone()
+
                     row = conn.execute(
                         """
                         INSERT INTO orders (
@@ -510,7 +663,7 @@ class SalomatiHandler(BaseHTTPRequestHandler):
                         """,
                         (
                             data.get("id", 0),
-                            data.get("userId", 0),
+                            client_id,
                             data.get("itemsSummary", ""),
                             data.get("totalAmount", 0.0),
                             data.get("deliveryAddress", ""),
@@ -523,12 +676,21 @@ class SalomatiHandler(BaseHTTPRequestHandler):
 
                     server_id = row["id"]
 
+                client_name = (
+                    f"{user['first_name']} {user['last_name']}"
+                    if user else "Неизвестный клиент"
+                )
+                client_phone = user["phone"] if user else "Не указан"
+
                 send_telegram(
                     f"🛒 Новый заказ #{server_id}\n"
-                    f"🏥 {data.get('pharmacyName', '')}\n"
-                    f"💊 {data.get('itemsSummary', '')}\n"
-                    f"💰 {data.get('totalAmount', 0)} сом.\n"
-                    f"📍 {data.get('deliveryAddress', '')}"
+                    f"👤 Клиент: {client_name}\n"
+                    f"📞 Телефон: {client_phone}\n"
+                    f"🏥 Аптека: {data.get('pharmacyName', '')}\n"
+                    f"💊 Товары: {data.get('itemsSummary', '')}\n"
+                    f"💰 Сумма: {data.get('totalAmount', 0)} сом.\n"
+                    f"📦 Тип: {data.get('deliveryType', 'delivery')}\n"
+                    f"📍 Адрес: {data.get('deliveryAddress', '')}"
                 )
 
                 self._send_json(201, {
@@ -537,8 +699,26 @@ class SalomatiHandler(BaseHTTPRequestHandler):
                 })
                 return
 
+
             if path == "/api/consultations":
+                client = self._get_current_user()
+
+                if not client or client.get("role") != "client":
+                    self._send_json(401, {"error": "Unauthorized"})
+                    return
+
+                client_id = client["id"]
+
                 with get_db() as conn:
+                    user = conn.execute(
+                        """
+                        SELECT first_name, last_name, phone
+                        FROM users
+                        WHERE id = %s
+                        """,
+                        (client_id,)
+                    ).fetchone()
+
                     row = conn.execute(
                         """
                         INSERT INTO consultations (
@@ -551,7 +731,7 @@ class SalomatiHandler(BaseHTTPRequestHandler):
                         """,
                         (
                             data.get("id", 0),
-                            data.get("userId", 0),
+                            client_id,
                             data.get("doctorId", 0),
                             data.get("doctorName", ""),
                             data.get("specialty", ""),
@@ -564,13 +744,21 @@ class SalomatiHandler(BaseHTTPRequestHandler):
 
                     server_id = row["id"]
 
+                client_name = (
+                    f"{user['first_name']} {user['last_name']}"
+                    if user else "Неизвестный клиент"
+                )
+                client_phone = user["phone"] if user else "Не указан"
+
                 send_telegram(
                     f"🩺 Новая запись к врачу #{server_id}\n"
-                    f"👨‍⚕️ {data.get('doctorName', '')} "
-                    f"({data.get('specialty', '')})\n"
-                    f"📅 {data.get('date', '')} "
-                    f"в {data.get('time', '')}\n"
-                    f"📝 {data.get('notes', '')}"
+                    f"👤 Клиент: {client_name}\n"
+                    f"📞 Телефон: {client_phone}\n"
+                    f"👨‍⚕️ Врач: {data.get('doctorName', '')}\n"
+                    f"Специальность: {data.get('specialty', '')}\n"
+                    f"📅 Дата: {data.get('date', '')}\n"
+                    f"🕒 Время: {data.get('time', '')}\n"
+                    f"📝 Примечание: {data.get('notes', '')}"
                 )
 
                 self._send_json(201, {
@@ -584,7 +772,6 @@ class SalomatiHandler(BaseHTTPRequestHandler):
         except Exception as exc:
             print(f"[POST] Error: {exc}")
             self._send_json(500, {"error": "Server error"})
-
 
 if __name__ == "__main__":
     init_db()
