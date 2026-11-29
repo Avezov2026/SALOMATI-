@@ -1,1 +1,1 @@
-# SALOMATI использует стандартные библиотеки Python.
+psycopg[binary]>=3.2,<4
