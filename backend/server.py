@@ -17,7 +17,58 @@ DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 
 TG_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
 TG_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+_firebase_app = None
 
+
+def send_admin_push(title, message):
+    global _firebase_app
+
+    try:
+        import firebase_admin
+        from firebase_admin import credentials, messaging
+
+        service_account_json = os.environ.get(
+            "FIREBASE_SERVICE_ACCOUNT_JSON", ""
+        ).strip()
+
+        if not service_account_json:
+            print("[FCM] Firebase service account is not configured")
+            return
+
+        if _firebase_app is None:
+            import json
+
+            service_account_info = json.loads(service_account_json)
+            cred = credentials.Certificate(service_account_info)
+            _firebase_app = firebase_admin.initialize_app(cred)
+
+        with get_db() as conn:
+            rows = conn.execute(
+                "SELECT token FROM device_tokens"
+            ).fetchall()
+
+        tokens = [row["token"] for row in rows]
+
+        if not tokens:
+            print("[FCM] No device tokens found")
+            return
+
+        message_data = messaging.MulticastMessage(
+            notification=messaging.Notification(
+                title=title,
+                body=message
+            ),
+            tokens=tokens
+        )
+
+        result = messaging.send_each_for_multicast(message_data)
+        print(
+            f"[FCM] Sent: {result.success_count}, "
+            f"failed: {result.failure_count}"
+        )
+
+    except Exception as exc:
+        print(f"[FCM] Push error: {exc}")
 
 def get_db():
     if not DATABASE_URL:
@@ -48,9 +99,12 @@ def create_admin_notification(event_type, title, message, user_id=None, user_rol
                     int(time.time())
                 )
             )
+
+        # Отправка push-уведомления администраторам
+        send_admin_push(title, message)
+
     except Exception as exc:
         print(f"[ADMIN NOTIFICATION] Error: {exc}")
-
 
 
 def init_db():
@@ -156,6 +210,14 @@ def init_db():
             )
         """)
 
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS device_tokens (
+                id BIGSERIAL PRIMARY KEY,
+                user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                token TEXT NOT NULL UNIQUE,
+                updated_at BIGINT NOT NULL
+            )
+        """)
 
     print("[Database] PostgreSQL connected and tables ready")
 
@@ -685,7 +747,41 @@ class SalomatiHandler(BaseHTTPRequestHandler):
         except Exception:
             self._send_json(400, {"error": "Invalid JSON"})
             return
+        
+        if path == "/api/device-token":
+            user = self._get_current_user()
 
+            if not user or user.get("role") != "admin":
+                self._send_json(403, {"error": "Admin access required"})
+                return
+
+            token = str(data.get("token", "")).strip()
+
+            if not token:
+                self._send_json(400, {"error": "FCM token required"})
+                return
+
+            try:
+                with get_db() as conn:
+                    conn.execute(
+                        """
+                        INSERT INTO device_tokens (user_id, token, updated_at)
+                        VALUES (%s, %s, %s)
+                        ON CONFLICT (token)
+                        DO UPDATE SET
+                            user_id = EXCLUDED.user_id,
+                            updated_at = EXCLUDED.updated_at
+                        """,
+                        (user["id"], token, int(time.time()))
+                    )
+
+                self._send_json(200, {"ok": True})
+            except Exception as exc:
+                print(f"[FCM TOKEN] Error: {exc}")
+                self._send_json(500, {"error": "Server error"})
+
+            return
+        
         if path == "/api/auth/register":
             self._register_user(data)
             return
