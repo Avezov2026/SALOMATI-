@@ -28,6 +28,31 @@ def get_db():
         row_factory=dict_row
     )
 
+def create_admin_notification(event_type, title, message, user_id=None, user_role=""):
+    try:
+        with get_db() as conn:
+            conn.execute(
+                """
+                INSERT INTO admin_notifications (
+                    event_type, title, message,
+                    user_id, user_role, created_at
+                )
+                VALUES (%s, %s, %s, %s, %s, %s)
+                """,
+                (
+                    event_type,
+                    title,
+                    message,
+                    user_id,
+                    user_role,
+                    int(time.time())
+                )
+            )
+    except Exception as exc:
+        print(f"[ADMIN NOTIFICATION] Error: {exc}")
+
+
+
 def init_db():
     with get_db() as conn:
         conn.execute("""
@@ -117,6 +142,20 @@ def init_db():
                 created_at BIGINT NOT NULL
             )
         """)
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS admin_notifications (
+                id BIGSERIAL PRIMARY KEY,
+                event_type TEXT NOT NULL,
+                title TEXT NOT NULL,
+                message TEXT NOT NULL,
+                user_id BIGINT,
+                user_role TEXT DEFAULT '',
+                is_read BOOLEAN NOT NULL DEFAULT FALSE,
+                created_at BIGINT NOT NULL
+            )
+        """)
+
 
     print("[Database] PostgreSQL connected and tables ready")
 
@@ -329,6 +368,25 @@ class SalomatiHandler(BaseHTTPRequestHandler):
 
             token = create_session(user_id)
 
+            role_names = {
+                "client": "Клиент",
+                "doctor": "Врач",
+                "pharmacy": "Аптека"
+            }
+
+            create_admin_notification(
+                event_type="registration",
+                title="Новая регистрация",
+                message=(
+                    f"{role_names.get(role, role)}: "
+                    f"{first_name} {last_name}\n"
+                    f"Телефон: {phone}\n"
+                    f"Статус: {status}"
+                ),
+                user_id=user_id,
+                user_role=role
+            )
+
             self._send_json(201, {
                 "ok": True,
                 "userId": user_id,
@@ -385,6 +443,15 @@ class SalomatiHandler(BaseHTTPRequestHandler):
                     user_id = row["id"]
 
             token = create_session(user_id)
+
+            create_admin_notification(
+                event_type="login",
+                title="Вход администратора",
+                message=f"Администратор вошёл. Телефон: {admin_phone}",
+                user_id=user_id,
+                user_role="admin"
+            )
+
             self._send_json(200, {
                 "ok": True, "userId": user_id,
                 "role": "admin", "status": "approved",
@@ -406,6 +473,26 @@ class SalomatiHandler(BaseHTTPRequestHandler):
 
         token = create_session(user["id"])
 
+        role_names = {
+            "client": "Клиент",
+            "doctor": "Врач",
+            "pharmacy": "Аптека",
+            "admin": "Администратор"
+        }
+
+        create_admin_notification(
+            event_type="login",
+            title="Вход в SALOMATI",
+            message=(
+                f"{role_names.get(user['role'], user['role'])}: "
+                f"{user['first_name']} {user['last_name']}\n"
+                f"Телефон: {user['phone']}"
+            ),
+            user_id=user["id"],
+            user_role=user["role"]
+        )
+
+
         self._send_json(200, {
             "ok": True,
             "userId": user["id"],
@@ -414,7 +501,7 @@ class SalomatiHandler(BaseHTTPRequestHandler):
             "token": token
         })
 
-    
+
     def do_GET(self):
         path = urlsplit(self.path).path
 
@@ -438,10 +525,7 @@ class SalomatiHandler(BaseHTTPRequestHandler):
                 return
 
             # Проверяем администратора
-            if path.startswith("/api/admin/") or path in (
-                "/api/orders",
-                "/api/consultations"
-            ):
+            if path.startswith("/api/admin/") or path == "/api/consultations":
                 admin = self._get_current_user()
 
                 if not admin or admin.get("role") != "admin":
@@ -449,6 +533,53 @@ class SalomatiHandler(BaseHTTPRequestHandler):
                         "error": "Admin access required"
                     })
                     return
+
+            if path == "/api/admin/notifications":
+                with get_db() as conn:
+                    rows = conn.execute("""
+                        SELECT
+                            id,
+                            event_type,
+                            title,
+                            message,
+                            user_id,
+                            user_role,
+                            is_read,
+                            created_at
+                        FROM admin_notifications
+                        ORDER BY id DESC
+                        LIMIT 100
+                    """).fetchall()
+
+                    unread = conn.execute("""
+                        SELECT COUNT(*) AS total
+                        FROM admin_notifications
+                        WHERE is_read = FALSE
+                    """).fetchone()
+
+                self._send_json(200, {
+                    "notifications": rows,
+                    "unreadCount": unread["total"]
+                })
+                return
+
+            if path == "/api/admin/orders":
+                with get_db() as conn:
+                    rows = conn.execute("""
+                        SELECT
+                            o.*,
+                            u.first_name,
+                            u.last_name,
+                            u.phone,
+                            u.email
+                        FROM orders o
+                        LEFT JOIN users u ON u.id = o.user_id
+                        ORDER BY o.id DESC
+                    """).fetchall()
+
+                self._send_json(200, {"orders": rows})
+                return
+
 
             if path == "/api/admin/users":
                 with get_db() as conn:
@@ -520,7 +651,12 @@ class SalomatiHandler(BaseHTTPRequestHandler):
 
                 with get_db() as conn:
                     rows = conn.execute(
-                        "SELECT * FROM orders ORDER BY id DESC"
+                        """
+                        SELECT * FROM orders
+                        WHERE user_id = %s
+                        ORDER BY id DESC
+                        """,
+                        (client_id,)
                     ).fetchall()
 
                 self._send_json(200, {"orders": rows})
@@ -585,12 +721,18 @@ class SalomatiHandler(BaseHTTPRequestHandler):
 
             parts = path.strip("/").split("/")
 
-            if len(parts) != 5 or parts[3] != "status":
+            if (
+                len(parts) != 5
+                or parts[0] != "api"
+                or parts[1] != "admin"
+                or parts[2] not in ("doctors", "pharmacies")
+                or parts[4] != "status"
+            ):
                 self._send_json(404, {"error": "Not found"})
                 return
 
             try:
-                user_id = int(parts[2])
+                user_id = int(parts[3])
             except ValueError:
                 self._send_json(400, {"error": "Invalid user ID"})
                 return
@@ -601,7 +743,7 @@ class SalomatiHandler(BaseHTTPRequestHandler):
                 self._send_json(400, {"error": "Invalid status"})
                 return
 
-            table = "doctors" if parts[1] == "doctors" else "pharmacies"
+            table = parts[2]
 
             try:
                 with get_db() as conn:
@@ -629,9 +771,8 @@ class SalomatiHandler(BaseHTTPRequestHandler):
                 self._send_json(500, {"error": "Server error"})
 
             return
-
         try:
-            
+
             if path == "/api/orders":
                 client = self._get_current_user()
 
@@ -675,6 +816,20 @@ class SalomatiHandler(BaseHTTPRequestHandler):
                     ).fetchone()
 
                     server_id = row["id"]
+
+                create_admin_notification(
+                    event_type="order",
+                    title=f"Новый заказ #{server_id}",
+                    message=(
+                        f"Клиент: {client_name}\n"
+                        f"Телефон: {client_phone}\n"
+                        f"Аптека: {data.get('pharmacyName', '')}\n"
+                        f"Товары: {data.get('itemsSummary', '')}\n"
+                        f"Сумма: {data.get('totalAmount', 0)} сом."
+                    ),
+                    user_id=client_id,
+                    user_role="client"
+                )
 
                 client_name = (
                     f"{user['first_name']} {user['last_name']}"
@@ -749,6 +904,21 @@ class SalomatiHandler(BaseHTTPRequestHandler):
                     if user else "Неизвестный клиент"
                 )
                 client_phone = user["phone"] if user else "Не указан"
+
+                create_admin_notification(
+                    event_type="consultation",
+                    title=f"Новая запись к врачу #{server_id}",
+                    message=(
+                        f"Клиент: {client_name}\n"
+                        f"Телефон: {client_phone}\n"
+                        f"Врач: {data.get('doctorName', '')}\n"
+                        f"Специальность: {data.get('specialty', '')}\n"
+                        f"Дата: {data.get('date', '')}\n"
+                        f"Время: {data.get('time', '')}"
+                    ),
+                    user_id=client_id,
+                    user_role="client"
+                )
 
                 send_telegram(
                     f"🩺 Новая запись к врачу #{server_id}\n"
