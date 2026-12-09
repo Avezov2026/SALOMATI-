@@ -20,55 +20,202 @@ TG_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
 _firebase_app = None
 
 
-def send_admin_push(title, message):
+def _firebase():
+    """Инициализирует Firebase Admin SDK и возвращает приложение."""
     global _firebase_app
+
+    service_account_json = os.environ.get(
+        "FIREBASE_SERVICE_ACCOUNT_JSON", ""
+    ).strip()
+
+    if not service_account_json:
+        return None
 
     try:
         import firebase_admin
-        from firebase_admin import credentials, messaging
-
-        service_account_json = os.environ.get(
-            "FIREBASE_SERVICE_ACCOUNT_JSON", ""
-        ).strip()
-
-        if not service_account_json:
-            print("[FCM] Firebase service account is not configured")
-            return
+        from firebase_admin import credentials
 
         if _firebase_app is None:
-            import json
-
             service_account_info = json.loads(service_account_json)
             cred = credentials.Certificate(service_account_info)
             _firebase_app = firebase_admin.initialize_app(cred)
 
-        with get_db() as conn:
-            rows = conn.execute(
-                "SELECT token FROM device_tokens"
-            ).fetchall()
+        return _firebase_app
+    except Exception as exc:
+        print(f"[FCM] Init error: {exc}")
+        return None
 
-        tokens = [row["token"] for row in rows]
 
-        if not tokens:
-            print("[FCM] No device tokens found")
-            return
+def _tokens_for_users(user_ids):
+    """FCM-токены конкретных пользователей."""
+    user_ids = [int(uid) for uid in user_ids if uid]
+    if not user_ids:
+        return []
 
-        message_data = messaging.MulticastMessage(
-            notification=messaging.Notification(
-                title=title,
-                body=message
-            ),
-            tokens=tokens
-        )
+    placeholders = ",".join(["%s"] * len(user_ids))
 
-        result = messaging.send_each_for_multicast(message_data)
-        print(
-            f"[FCM] Sent: {result.success_count}, "
-            f"failed: {result.failure_count}"
-        )
+    with get_db() as conn:
+        rows = conn.execute(
+            f"SELECT token FROM device_tokens WHERE user_id IN ({placeholders})",
+            tuple(user_ids)
+        ).fetchall()
+
+    return [row["token"] for row in rows]
+
+
+def _tokens_for_roles(roles):
+    """FCM-токены всех пользователей с указанными ролями."""
+    if not roles:
+        return []
+
+    placeholders = ",".join(["%s"] * len(roles))
+
+    with get_db() as conn:
+        rows = conn.execute(
+            f"""
+            SELECT dt.token
+            FROM device_tokens dt
+            JOIN users u ON u.id = dt.user_id
+            WHERE u.role IN ({placeholders})
+            """,
+            tuple(roles)
+        ).fetchall()
+
+    return [row["token"] for row in rows]
+
+
+def _tokens_for_pharmacy(pharmacy_name):
+    """FCM-токены аптеки, название которой совпадает с заказом."""
+    name = (pharmacy_name or "").strip()
+    if not name:
+        return []
+
+    with get_db() as conn:
+        rows = conn.execute(
+            """
+            SELECT dt.token
+            FROM device_tokens dt
+            JOIN users u ON u.id = dt.user_id
+            JOIN pharmacies p ON p.user_id = u.id
+            WHERE u.role = 'pharmacy' AND p.name = %s
+            """,
+            (name,)
+        ).fetchall()
+
+    return [row["token"] for row in rows]
+
+
+def _tokens_for_doctor(doctor_name):
+    """FCM-токены врача по ФИО из записи на приём."""
+    name = (doctor_name or "").strip()
+    if not name:
+        return []
+
+    with get_db() as conn:
+        rows = conn.execute(
+            """
+            SELECT dt.token
+            FROM device_tokens dt
+            JOIN users u ON u.id = dt.user_id
+            JOIN doctors d ON d.user_id = u.id
+            WHERE u.role = 'doctor' AND d.full_name = %s
+            """,
+            (name,)
+        ).fetchall()
+
+    return [row["token"] for row in rows]
+
+
+def send_push(tokens, title, body, data=None):
+    """Отправляет push на список FCM-токенов и чистит недействительные."""
+    tokens = list(dict.fromkeys(token for token in tokens if token))
+    if not tokens:
+        return
+
+    if _firebase() is None:
+        print("[FCM] Firebase service account is not configured")
+        return
+
+    try:
+        from firebase_admin import messaging
+
+        string_data = {
+            str(key): str(value)
+            for key, value in (data or {}).items()
+            if value is not None
+        }
+
+        channel_id = {
+            "order": "salomati_orders",
+            "consultation": "salomati_appointments",
+            "message": "salomati_messages",
+        }.get(string_data.get("type"), "salomati_notifications")
+
+        invalid_tokens = []
+
+        # FCM принимает максимум 500 токенов за один запрос
+        for start in range(0, len(tokens), 500):
+            chunk = tokens[start:start + 500]
+
+            multicast = messaging.MulticastMessage(
+                notification=messaging.Notification(
+                    title=title,
+                    body=body
+                ),
+                data=string_data,
+                android=messaging.AndroidConfig(
+                    priority="high",
+                    notification=messaging.AndroidNotification(
+                        channel_id=channel_id
+                    )
+                ),
+                tokens=chunk
+            )
+
+            result = messaging.send_each_for_multicast(multicast)
+
+            for token, response in zip(chunk, result.responses):
+                if response.success:
+                    continue
+
+                error = response.exception
+                code = getattr(error, "code", "") or ""
+
+                if code in (
+                    "messaging/registration-token-not-registered",
+                    "messaging/invalid-registration-token",
+                    "messaging/invalid-argument",
+                ):
+                    invalid_tokens.append(token)
+
+            print(
+                f"[FCM] Sent: {result.success_count}, "
+                f"failed: {result.failure_count}"
+            )
+
+        if invalid_tokens:
+            placeholders = ",".join(["%s"] * len(invalid_tokens))
+            with get_db() as conn:
+                conn.execute(
+                    f"DELETE FROM device_tokens WHERE token IN ({placeholders})",
+                    tuple(invalid_tokens)
+                )
 
     except Exception as exc:
         print(f"[FCM] Push error: {exc}")
+
+
+def send_admin_push(title, message, data=None):
+    """Push администраторам (оставлено для совместимости)."""
+    try:
+        send_push(
+            _tokens_for_roles(["admin"]),
+            title,
+            message,
+            data or {"type": "admin", "screen": "admin_cabinet"}
+        )
+    except Exception as exc:
+        print(f"[FCM] Admin push error: {exc}")
 
 def get_db():
     if not DATABASE_URL:
@@ -100,8 +247,16 @@ def create_admin_notification(event_type, title, message, user_id=None, user_rol
                 )
             )
 
-        # Отправка push-уведомления администраторам
-        send_admin_push(title, message)
+        # Отправка push-уведомления только администраторам
+        send_admin_push(
+            title,
+            message,
+            {
+                "type": "admin",
+                "event": event_type,
+                "screen": "admin_cabinet"
+            }
+        )
 
     except Exception as exc:
         print(f"[ADMIN NOTIFICATION] Error: {exc}")
@@ -586,6 +741,65 @@ class SalomatiHandler(BaseHTTPRequestHandler):
                 })
                 return
 
+            # ── Заказы для сотрудников: админ видит всё, аптека — свои ──
+            if path == "/api/staff/orders":
+                staff = self._get_current_user()
+
+                if not staff or staff.get("role") not in ("admin", "pharmacy"):
+                    self._send_json(403, {"error": "Staff access required"})
+                    return
+
+                with get_db() as conn:
+                    if staff.get("role") == "admin":
+                        rows = conn.execute(
+                            """
+                            SELECT * FROM orders
+                            ORDER BY id DESC
+                            """
+                        ).fetchall()
+                    else:
+                        rows = conn.execute(
+                            """
+                            SELECT DISTINCT o.*
+                            FROM orders o
+                            JOIN pharmacies p ON p.name = o.pharmacy_name
+                            WHERE p.user_id = %s
+                            ORDER BY o.id DESC
+                            """,
+                            (staff["id"],)
+                        ).fetchall()
+
+                self._send_json(200, {"orders": rows})
+                return
+
+            # ── Записи к врачу: админ видит всё, врач — свои ───────────
+            if path == "/api/staff/consultations":
+                staff = self._get_current_user()
+
+                if not staff or staff.get("role") not in ("admin", "doctor"):
+                    self._send_json(403, {"error": "Staff access required"})
+                    return
+
+                with get_db() as conn:
+                    if staff.get("role") == "admin":
+                        rows = conn.execute(
+                            "SELECT * FROM consultations ORDER BY id DESC"
+                        ).fetchall()
+                    else:
+                        rows = conn.execute(
+                            """
+                            SELECT DISTINCT c.*
+                            FROM consultations c
+                            JOIN doctors d ON d.full_name = c.doctor_name
+                            WHERE d.user_id = %s
+                            ORDER BY c.id DESC
+                            """,
+                            (staff["id"],)
+                        ).fetchall()
+
+                self._send_json(200, {"consultations": rows})
+                return
+
             # Проверяем администратора
             if path.startswith("/api/admin/") or path == "/api/consultations":
                 admin = self._get_current_user()
@@ -724,6 +938,26 @@ class SalomatiHandler(BaseHTTPRequestHandler):
                 self._send_json(200, {"orders": rows})
                 return
 
+            if path == "/api/my-consultations":
+                client = self._get_current_user()
+
+                if not client or client.get("role") != "client":
+                    self._send_json(401, {"error": "Unauthorized"})
+                    return
+
+                with get_db() as conn:
+                    rows = conn.execute(
+                        """
+                        SELECT * FROM consultations
+                        WHERE user_id = %s
+                        ORDER BY id DESC
+                        """,
+                        (client["id"],)
+                    ).fetchall()
+
+                self._send_json(200, {"consultations": rows})
+                return
+
             if path == "/api/consultations":
                 with get_db() as conn:
                     rows = conn.execute(
@@ -751,8 +985,8 @@ class SalomatiHandler(BaseHTTPRequestHandler):
         if path == "/api/device-token":
             user = self._get_current_user()
 
-            if not user or user.get("role") != "admin":
-                self._send_json(403, {"error": "Admin access required"})
+            if not user:
+                self._send_json(401, {"error": "Unauthorized"})
                 return
 
             token = str(data.get("token", "")).strip()
@@ -781,7 +1015,32 @@ class SalomatiHandler(BaseHTTPRequestHandler):
                 self._send_json(500, {"error": "Server error"})
 
             return
-        
+
+        if path == "/api/device-token/remove":
+            user = self._get_current_user()
+
+            if not user:
+                self._send_json(401, {"error": "Unauthorized"})
+                return
+
+            token = str(data.get("token", "")).strip()
+
+            if token:
+                try:
+                    with get_db() as conn:
+                        conn.execute(
+                            """
+                            DELETE FROM device_tokens
+                            WHERE token = %s AND user_id = %s
+                            """,
+                            (token, user["id"])
+                        )
+                except Exception as exc:
+                    print(f"[FCM TOKEN REMOVE] Error: {exc}")
+
+            self._send_json(200, {"ok": True})
+            return
+
         if path == "/api/auth/register":
             self._register_user(data)
             return
@@ -913,6 +1172,12 @@ class SalomatiHandler(BaseHTTPRequestHandler):
 
                     server_id = row["id"]
 
+                client_name = (
+                    f"{user['first_name']} {user['last_name']}"
+                    if user else "Неизвестный клиент"
+                )
+                client_phone = user["phone"] if user else "Не указан"
+
                 create_admin_notification(
                     event_type="order",
                     title=f"Новый заказ #{server_id}",
@@ -927,11 +1192,37 @@ class SalomatiHandler(BaseHTTPRequestHandler):
                     user_role="client"
                 )
 
-                client_name = (
-                    f"{user['first_name']} {user['last_name']}"
-                    if user else "Неизвестный клиент"
+                # Push аптеке, к которой относится заказ
+                pharmacy_name = data.get("pharmacyName", "")
+                send_push(
+                    _tokens_for_pharmacy(pharmacy_name),
+                    f"Новый заказ #{server_id}",
+                    (
+                        f"{client_name} • {data.get('itemsSummary', '')}\n"
+                        f"Сумма: {data.get('totalAmount', 0)} сом."
+                    ),
+                    {
+                        "type": "order",
+                        "event": "new_order",
+                        "orderId": server_id,
+                        "screen": "pharmacy_cabinet"
+                    }
                 )
-                client_phone = user["phone"] if user else "Не указан"
+
+                # Подтверждение клиенту, что заказ принят
+                send_push(
+                    _tokens_for_users([client_id]),
+                    f"Заказ #{server_id} принят",
+                    "Мы передали заказ в аптеку. "
+                    "Следите за статусом в разделе «Заказы».",
+                    {
+                        "type": "order",
+                        "event": "order_created",
+                        "orderId": server_id,
+                        "status": "new",
+                        "screen": "orders"
+                    }
+                )
 
                 send_telegram(
                     f"🛒 Новый заказ #{server_id}\n"
@@ -1016,6 +1307,22 @@ class SalomatiHandler(BaseHTTPRequestHandler):
                     user_role="client"
                 )
 
+                # Push врачу о новой записи
+                send_push(
+                    _tokens_for_doctor(data.get("doctorName", "")),
+                    "Новая запись к врачу",
+                    (
+                        f"{client_name} • {data.get('date', '')} "
+                        f"в {data.get('time', '')}"
+                    ),
+                    {
+                        "type": "consultation",
+                        "event": "new_consultation",
+                        "consultationId": server_id,
+                        "screen": "doctor_cabinet"
+                    }
+                )
+
                 send_telegram(
                     f"🩺 Новая запись к врачу #{server_id}\n"
                     f"👤 Клиент: {client_name}\n"
@@ -1030,6 +1337,254 @@ class SalomatiHandler(BaseHTTPRequestHandler):
                 self._send_json(201, {
                     "ok": True,
                     "serverId": server_id
+                })
+                return
+
+            # ── Смена статуса заказа (админ или аптека) ──────────────
+            if path.startswith("/api/orders/") and path.endswith("/status"):
+                staff = self._get_current_user()
+
+                if not staff or staff.get("role") not in ("admin", "pharmacy"):
+                    self._send_json(403, {"error": "Staff access required"})
+                    return
+
+                parts = path.strip("/").split("/")
+
+                try:
+                    order_id = int(parts[2])
+                except (ValueError, IndexError):
+                    self._send_json(400, {"error": "Invalid order ID"})
+                    return
+
+                new_status = str(data.get("status", "")).strip()
+                allowed_statuses = {
+                    "new", "pending", "confirmed", "assembling",
+                    "courier", "delivering", "ready", "completed",
+                    "delivered", "cancelled"
+                }
+
+                if new_status not in allowed_statuses:
+                    self._send_json(400, {"error": "Invalid status"})
+                    return
+
+                with get_db() as conn:
+                    existing = conn.execute(
+                        """
+                        SELECT user_id, pharmacy_name
+                        FROM orders
+                        WHERE id = %s
+                        """,
+                        (order_id,)
+                    ).fetchone()
+
+                    if not existing:
+                        self._send_json(404, {"error": "Order not found"})
+                        return
+
+                    if staff.get("role") == "pharmacy":
+                        own = conn.execute(
+                            "SELECT name FROM pharmacies WHERE user_id = %s",
+                            (staff["id"],)
+                        ).fetchone()
+
+                        if (
+                            own and own["name"]
+                            and existing["pharmacy_name"]
+                            and own["name"] != existing["pharmacy_name"]
+                        ):
+                            self._send_json(403, {
+                                "error": "Order belongs to another pharmacy"
+                            })
+                            return
+
+                    conn.execute(
+                        "UPDATE orders SET status = %s WHERE id = %s",
+                        (new_status, order_id)
+                    )
+
+                row = existing
+
+                order_push = {
+                    "new": (
+                        "Заказ обновлён",
+                        f"Статус заказа #{order_id} изменён."
+                    ),
+                    "pending": (
+                        "Заказ в обработке",
+                        f"Аптека начала обработку заказа #{order_id}."
+                    ),
+                    "confirmed": (
+                        "Заказ подтверждён",
+                        f"Аптека подтвердила заказ #{order_id}. "
+                        "Мы сообщим, когда он будет готов."
+                    ),
+                    "assembling": (
+                        "Заказ собирается",
+                        f"Аптека собирает ваш заказ #{order_id}."
+                    ),
+                    "courier": (
+                        "Заказ передан курьеру",
+                        f"Курьер уже везёт заказ #{order_id}."
+                    ),
+                    "delivering": (
+                        "Заказ в пути",
+                        f"Курьер уже везёт заказ #{order_id}."
+                    ),
+                    "ready": (
+                        "Заказ готов",
+                        f"Заказ #{order_id} готов к выдаче."
+                    ),
+                    "completed": (
+                        "Заказ выполнен",
+                        f"Заказ #{order_id} выполнен. "
+                        "Спасибо, что выбрали SALOMATI!"
+                    ),
+                    "delivered": (
+                        "Заказ доставлен",
+                        f"Заказ #{order_id} доставлен. "
+                        "Спасибо, что выбрали SALOMATI!"
+                    ),
+                    "cancelled": (
+                        "Заказ отменён",
+                        f"К сожалению, заказ #{order_id} отменён. "
+                        "Свяжитесь с аптекой, если нужна помощь."
+                    ),
+                }
+
+                title, body = order_push[new_status]
+
+                send_push(
+                    _tokens_for_users([row["user_id"]]),
+                    title,
+                    body,
+                    {
+                        "type": "order",
+                        "event": "order_status",
+                        "orderId": order_id,
+                        "status": new_status,
+                        "screen": "orders"
+                    }
+                )
+
+                self._send_json(200, {
+                    "ok": True,
+                    "orderId": order_id,
+                    "status": new_status
+                })
+                return
+
+            # ── Смена статуса записи к врачу (админ или врач) ────────
+            if path.startswith("/api/consultations/") and path.endswith("/status"):
+                staff = self._get_current_user()
+
+                if not staff or staff.get("role") not in ("admin", "doctor"):
+                    self._send_json(403, {"error": "Staff access required"})
+                    return
+
+                parts = path.strip("/").split("/")
+
+                try:
+                    consultation_id = int(parts[2])
+                except (ValueError, IndexError):
+                    self._send_json(400, {"error": "Invalid consultation ID"})
+                    return
+
+                new_status = str(data.get("status", "")).strip()
+                allowed_statuses = {"pending", "confirmed", "completed", "cancelled"}
+
+                if new_status not in allowed_statuses:
+                    self._send_json(400, {"error": "Invalid status"})
+                    return
+
+                with get_db() as conn:
+                    existing = conn.execute(
+                        """
+                        SELECT user_id, date, time, doctor_name
+                        FROM consultations
+                        WHERE id = %s
+                        """,
+                        (consultation_id,)
+                    ).fetchone()
+
+                    if not existing:
+                        self._send_json(404, {
+                            "error": "Consultation not found"
+                        })
+                        return
+
+                    if staff.get("role") == "doctor":
+                        own = conn.execute(
+                            "SELECT full_name FROM doctors WHERE user_id = %s",
+                            (staff["id"],)
+                        ).fetchone()
+
+                        if (
+                            own and own["full_name"]
+                            and existing["doctor_name"]
+                            and own["full_name"] != existing["doctor_name"]
+                        ):
+                            self._send_json(403, {
+                                "error": "Consultation belongs to another doctor"
+                            })
+                            return
+
+                    conn.execute(
+                        """
+                        UPDATE consultations
+                        SET status = %s
+                        WHERE id = %s
+                        """,
+                        (new_status, consultation_id)
+                    )
+
+                row = existing
+
+                date = row["date"] or ""
+                time_value = row["time"] or ""
+                doctor_name = row["doctor_name"] or "врач"
+
+                consultation_push = {
+                    "pending": (
+                        "Запись обновлена",
+                        f"Ваша запись к {doctor_name} на {date} в {time_value} "
+                        "ожидает подтверждения."
+                    ),
+                    "confirmed": (
+                        "Запись к врачу подтверждена",
+                        f"Ваш приём у {doctor_name} {date} в {time_value} "
+                        "подтверждён."
+                    ),
+                    "completed": (
+                        "Приём завершён",
+                        f"Приём у {doctor_name} {date} завершён. "
+                        "Спасибо, что выбрали SALOMATI!"
+                    ),
+                    "cancelled": (
+                        "Запись к врачу отменена",
+                        f"Запись к {doctor_name} на {date} в {time_value} "
+                        "отменена."
+                    ),
+                }
+
+                title, body = consultation_push[new_status]
+
+                send_push(
+                    _tokens_for_users([row["user_id"]]),
+                    title,
+                    body,
+                    {
+                        "type": "consultation",
+                        "event": "consultation_status",
+                        "consultationId": consultation_id,
+                        "status": new_status,
+                        "screen": "consultations"
+                    }
+                )
+
+                self._send_json(200, {
+                    "ok": True,
+                    "consultationId": consultation_id,
+                    "status": new_status
                 })
                 return
 
