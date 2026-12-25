@@ -1,6 +1,7 @@
 
 import json
 import os
+import re
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
@@ -56,7 +57,13 @@ def _tokens_for_users(user_ids):
 
     with get_db() as conn:
         rows = conn.execute(
-            f"SELECT token FROM device_tokens WHERE user_id IN ({placeholders})",
+            f"""
+            SELECT dt.token
+            FROM device_tokens dt
+            JOIN users u ON u.id = dt.user_id
+            WHERE dt.user_id IN ({placeholders})
+              AND u.status = 'approved'
+            """,
             tuple(user_ids)
         ).fetchall()
 
@@ -77,6 +84,7 @@ def _tokens_for_roles(roles):
             FROM device_tokens dt
             JOIN users u ON u.id = dt.user_id
             WHERE u.role IN ({placeholders})
+              AND u.status = 'approved'
             """,
             tuple(roles)
         ).fetchall()
@@ -97,7 +105,8 @@ def _tokens_for_pharmacy(pharmacy_name):
             FROM device_tokens dt
             JOIN users u ON u.id = dt.user_id
             JOIN pharmacies p ON p.user_id = u.id
-            WHERE u.role = 'pharmacy' AND p.name = %s
+            WHERE u.role = 'pharmacy' AND u.status = 'approved'
+              AND p.status = 'approved' AND p.name = %s
             """,
             (name,)
         ).fetchall()
@@ -118,7 +127,8 @@ def _tokens_for_doctor(doctor_name):
             FROM device_tokens dt
             JOIN users u ON u.id = dt.user_id
             JOIN doctors d ON d.user_id = u.id
-            WHERE u.role = 'doctor' AND d.full_name = %s
+            WHERE u.role = 'doctor' AND u.status = 'approved'
+              AND d.status = 'approved' AND d.full_name = %s
             """,
             (name,)
         ).fetchall()
@@ -262,6 +272,138 @@ def create_admin_notification(event_type, title, message, user_id=None, user_rol
         print(f"[ADMIN NOTIFICATION] Error: {exc}")
 
 
+def is_approved_user(user):
+    return bool(user) and user.get("status") == "approved"
+
+
+_NAME_RE = re.compile(r"^[^\W\d_]+(?:[\s'’-]+[^\W\d_]+)*$", re.UNICODE)
+_PLACE_RE = re.compile(r"^[^\W\d_]+(?:[\s.'’-]+[^\W\d_]+)*$", re.UNICODE)
+_EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$")
+_NAME_VOWELS = set("аеёиоуыэюяәӣӯaeiouy")
+
+
+def _is_valid_person_name(value):
+    text = str(value or "").strip()
+    if len(text) < 2 or len(text) > 80:
+        return False
+    if not _NAME_RE.match(text):
+        return False
+    letters = [ch for ch in text if ch.isalpha()]
+    if len(letters) < 2:
+        return False
+    return any(ch.lower() in _NAME_VOWELS for ch in letters)
+
+
+def _is_valid_entity_name(value):
+    text = str(value or "").strip()
+    if len(text) < 3 or len(text) > 100:
+        return False
+    tokens = [token for token in re.split(r"\s+", text) if token]
+    if any(
+        any(ch.isalpha() for ch in token) and any(ch.isdigit() for ch in token)
+        for token in tokens
+    ):
+        return False
+    letters = [ch for ch in text if ch.isalpha()]
+    if len(letters) < 3:
+        return False
+    return any(ch.lower() in _NAME_VOWELS for ch in letters)
+
+
+def _is_valid_place_name(value):
+    text = str(value or "").strip()
+    if len(text) < 2 or len(text) > 80:
+        return False
+    if not _PLACE_RE.match(text):
+        return False
+    return any(ch.isalpha() for ch in text)
+
+
+def _has_meaningful_letters(value, min_letters=2):
+    text = str(value or "").strip()
+    return len(text) >= min_letters and sum(
+        1 for ch in text if ch.isalpha()
+    ) >= min_letters
+
+
+def _is_valid_email(value):
+    text = str(value or "").strip()
+    if not text:
+        return True
+    if len(text) > 120:
+        return False
+    return bool(_EMAIL_RE.match(text))
+
+
+def get_chat_participant(consultation_id, user):
+    """Возвращает консультацию, если пользователь — её клиент или лечащий врач."""
+    if not is_approved_user(user):
+        return None
+
+    with get_db() as conn:
+        row = conn.execute(
+            """
+            SELECT c.*,
+                   COALESCE(TRIM(u.first_name || ' ' || u.last_name), '') AS client_name
+            FROM consultations c
+            LEFT JOIN users u ON u.id = c.user_id
+            WHERE c.id = %s
+            """,
+            (consultation_id,)
+        ).fetchone()
+
+        if not row:
+            return None
+
+        role = user.get("role")
+        if role == "client":
+            return row if row.get("user_id") == user["id"] else None
+
+        if role != "doctor":
+            return None
+
+        if row.get("doctor_user_id"):
+            return row if row["doctor_user_id"] == user["id"] else None
+
+        # Совместимость со старыми записями без doctor_user_id
+        doctor = conn.execute(
+            """
+            SELECT full_name, phone
+            FROM doctors
+            WHERE user_id = %s AND status = 'approved'
+            LIMIT 1
+            """,
+            (user["id"],)
+        ).fetchone()
+
+        if not doctor:
+            return None
+
+        doctor_phone = (row.get("doctor_phone") or "").strip()
+        doctor_name = (row.get("doctor_name") or "").strip()
+
+        if doctor_phone:
+            return row if doctor["phone"] == doctor_phone else None
+
+        if doctor_name and doctor["full_name"] == doctor_name:
+            same_name = conn.execute(
+                """
+                SELECT COUNT(*) AS total
+                FROM doctors d
+                JOIN users u ON u.id = d.user_id
+                WHERE d.full_name = %s
+                  AND d.status = 'approved'
+                  AND u.role = 'doctor'
+                  AND u.status = 'approved'
+                """,
+                (doctor_name,)
+            ).fetchone()
+            if same_name and same_name["total"] == 1:
+                return row
+
+    return None
+
+
 def init_db():
     with get_db() as conn:
         conn.execute("""
@@ -274,6 +416,7 @@ def init_db():
                 delivery_address TEXT,
                 delivery_type TEXT,
                 pharmacy_name TEXT,
+                pharmacy_user_id BIGINT,
                 status TEXT,
                 created_at BIGINT
             )
@@ -286,6 +429,8 @@ def init_db():
                 user_id INTEGER,
                 doctor_id INTEGER,
                 doctor_name TEXT,
+                doctor_phone TEXT DEFAULT '',
+                doctor_user_id BIGINT,
                 specialty TEXT,
                 date TEXT,
                 time TEXT,
@@ -293,6 +438,17 @@ def init_db():
                 notes TEXT
             )
         """)
+
+        # Миграции для уже существующих баз данных
+        conn.execute(
+            "ALTER TABLE orders ADD COLUMN IF NOT EXISTS pharmacy_user_id BIGINT"
+        )
+        conn.execute(
+            "ALTER TABLE consultations ADD COLUMN IF NOT EXISTS doctor_user_id BIGINT"
+        )
+        conn.execute(
+            "ALTER TABLE consultations ADD COLUMN IF NOT EXISTS doctor_phone TEXT DEFAULT ''"
+        )
 
         conn.execute("""
             CREATE TABLE IF NOT EXISTS users (
@@ -372,6 +528,29 @@ def init_db():
                 token TEXT NOT NULL UNIQUE,
                 updated_at BIGINT NOT NULL
             )
+        """)
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS consultation_messages (
+                id BIGSERIAL PRIMARY KEY,
+                consultation_id BIGINT NOT NULL REFERENCES consultations(id) ON DELETE CASCADE,
+                sender_id BIGINT NOT NULL,
+                sender_role TEXT NOT NULL,
+                message_type TEXT NOT NULL DEFAULT 'text',
+                text TEXT NOT NULL DEFAULT '',
+                attachment_name TEXT NOT NULL DEFAULT '',
+                attachment_type TEXT NOT NULL DEFAULT '',
+                attachment_data TEXT NOT NULL DEFAULT '',
+                recommendation_json TEXT NOT NULL DEFAULT '',
+                created_at BIGINT NOT NULL,
+                is_read BOOLEAN NOT NULL DEFAULT FALSE,
+                client_msg_id INTEGER NOT NULL DEFAULT 0
+            )
+        """)
+
+        conn.execute("""
+            CREATE INDEX IF NOT EXISTS idx_consultation_messages_consultation
+            ON consultation_messages (consultation_id)
         """)
 
     print("[Database] PostgreSQL connected and tables ready")
@@ -897,6 +1076,100 @@ class SalomatiHandler(BaseHTTPRequestHandler):
             self._send_json(400, {"error": "Invalid role"})
             return
 
+        phone_digits = re.sub(r"\D", "", phone)
+        if not re.fullmatch(r"992\d{9}", phone_digits):
+            self._send_json(400, {
+                "error": "Введите правильный номер +992XXXXXXXXX"
+            })
+            return
+
+        if not _is_valid_email(email):
+            self._send_json(400, {
+                "error": "Введите корректный адрес электронной почты"
+            })
+            return
+
+        full_name_value = str(data.get("fullName", "")).strip()
+        owner_name_value = str(data.get("ownerName", "")).strip()
+        pharmacy_name_value = str(data.get("pharmacyName", "")).strip()
+
+        if role == "client":
+            if not last_name:
+                self._send_json(400, {
+                    "error": "Заполните имя и фамилию"
+                })
+                return
+            if (
+                not _is_valid_person_name(first_name)
+                or not _is_valid_person_name(last_name)
+            ):
+                self._send_json(400, {
+                    "error": (
+                        "Имя и фамилия должны содержать только буквы "
+                        "(не менее 2 букв, без цифр и лишних символов)"
+                    )
+                })
+                return
+
+        elif role == "doctor":
+            display_name = full_name_value or f"{first_name} {last_name}".strip()
+            if not _is_valid_person_name(display_name):
+                self._send_json(400, {
+                    "error": (
+                        "ФИО врача должно содержать только буквы "
+                        "(не менее 2 букв, без цифр и лишних символов)"
+                    )
+                })
+                return
+            if not _has_meaningful_letters(data.get("specialty", "")):
+                self._send_json(400, {
+                    "error": "Укажите корректную специальность врача"
+                })
+                return
+            if not _has_meaningful_letters(data.get("workplace", "")):
+                self._send_json(400, {
+                    "error": "Укажите корректное место работы"
+                })
+                return
+            education_value = str(data.get("education", "")).strip()
+            if education_value and not _has_meaningful_letters(education_value):
+                self._send_json(400, {
+                    "error": "Укажите корректное образование"
+                })
+                return
+            city_value = str(data.get("city", "")).strip()
+            if city_value and not _is_valid_place_name(city_value):
+                self._send_json(400, {
+                    "error": "Укажите корректный город"
+                })
+                return
+
+        elif role == "pharmacy":
+            if not _is_valid_entity_name(pharmacy_name_value):
+                self._send_json(400, {
+                    "error": "Название аптеки должно содержать не менее 3 букв"
+                })
+                return
+            if not _is_valid_person_name(owner_name_value):
+                self._send_json(400, {
+                    "error": (
+                        "ФИО владельца должно содержать только буквы "
+                        "(не менее 2 букв, без цифр и лишних символов)"
+                    )
+                })
+                return
+            if not _has_meaningful_letters(data.get("address", "")):
+                self._send_json(400, {
+                    "error": "Укажите корректный адрес аптеки"
+                })
+                return
+            city_value = str(data.get("city", "")).strip()
+            if city_value and not _is_valid_place_name(city_value):
+                self._send_json(400, {
+                    "error": "Укажите корректный город"
+                })
+                return
+
         status = "approved" if role == "client" else "pending"
         salt, password_hash = hash_password(password)
 
@@ -1130,7 +1403,10 @@ class SalomatiHandler(BaseHTTPRequestHandler):
             if path == "/api/staff/orders":
                 staff = self._get_current_user()
 
-                if not staff or staff.get("role") not in ("admin", "pharmacy"):
+                if (
+                    not is_approved_user(staff)
+                    or staff.get("role") not in ("admin", "pharmacy")
+                ):
                     self._send_json(403, {"error": "Staff access required"})
                     return
 
@@ -1143,16 +1419,30 @@ class SalomatiHandler(BaseHTTPRequestHandler):
                             """
                         ).fetchall()
                     else:
-                        rows = conn.execute(
+                        own = conn.execute(
                             """
-                            SELECT DISTINCT o.*
-                            FROM orders o
-                            JOIN pharmacies p ON p.name = o.pharmacy_name
-                            WHERE p.user_id = %s
-                            ORDER BY o.id DESC
+                            SELECT name FROM pharmacies
+                            WHERE user_id = %s AND status = 'approved'
+                            LIMIT 1
                             """,
                             (staff["id"],)
-                        ).fetchall()
+                        ).fetchone()
+                        if not own:
+                            rows = []
+                        else:
+                            rows = conn.execute(
+                                """
+                                SELECT o.*
+                                FROM orders o
+                                WHERE o.pharmacy_user_id = %s
+                                   OR (
+                                       o.pharmacy_user_id IS NULL
+                                       AND o.pharmacy_name = %s
+                                   )
+                                ORDER BY o.id DESC
+                                """,
+                                (staff["id"], own["name"])
+                            ).fetchall()
 
                 self._send_json(200, {"orders": rows})
                 return
@@ -1161,35 +1451,232 @@ class SalomatiHandler(BaseHTTPRequestHandler):
             if path == "/api/staff/consultations":
                 staff = self._get_current_user()
 
-                if not staff or staff.get("role") not in ("admin", "doctor"):
+                if (
+                    not is_approved_user(staff)
+                    or staff.get("role") not in ("admin", "doctor")
+                ):
                     self._send_json(403, {"error": "Staff access required"})
                     return
 
                 with get_db() as conn:
                     if staff.get("role") == "admin":
                         rows = conn.execute(
-                            "SELECT * FROM consultations ORDER BY id DESC"
+                            """
+                            SELECT c.*,
+                                   COALESCE(TRIM(u.first_name || ' ' || u.last_name), '') AS client_name,
+                                   COALESCE(u.phone, '') AS client_phone
+                            FROM consultations c
+                            LEFT JOIN users u ON u.id = c.user_id
+                            ORDER BY c.id DESC
+                            """
                         ).fetchall()
                     else:
-                        rows = conn.execute(
+                        doctor = conn.execute(
                             """
-                            SELECT DISTINCT c.*
-                            FROM consultations c
-                            JOIN doctors d ON d.full_name = c.doctor_name
-                            WHERE d.user_id = %s
-                            ORDER BY c.id DESC
+                            SELECT full_name, phone FROM doctors
+                            WHERE user_id = %s AND status = 'approved'
+                            LIMIT 1
                             """,
                             (staff["id"],)
-                        ).fetchall()
+                        ).fetchone()
+                        if not doctor:
+                            rows = []
+                        else:
+                            rows = conn.execute(
+                                """
+                                SELECT c.*,
+                                       COALESCE(TRIM(u.first_name || ' ' || u.last_name), '') AS client_name,
+                                       COALESCE(u.phone, '') AS client_phone
+                                FROM consultations c
+                                LEFT JOIN users u ON u.id = c.user_id
+                                WHERE c.doctor_user_id = %s
+                                   OR (
+                                       c.doctor_user_id IS NULL
+                                       AND (
+                                           (COALESCE(c.doctor_phone, '') <> '' AND c.doctor_phone = %s)
+                                           OR (
+                                               COALESCE(c.doctor_phone, '') = ''
+                                               AND c.doctor_name = %s
+                                               AND (
+                                                   SELECT COUNT(*)
+                                                   FROM doctors d2
+                                                   JOIN users u2 ON u2.id = d2.user_id
+                                                   WHERE d2.full_name = %s
+                                                     AND d2.status = 'approved'
+                                                     AND u2.role = 'doctor'
+                                                     AND u2.status = 'approved'
+                                               ) = 1
+                                           )
+                                       )
+                                   )
+                                ORDER BY c.id DESC
+                                """,
+                                (
+                                    staff["id"],
+                                    doctor["phone"],
+                                    doctor["full_name"],
+                                    doctor["full_name"]
+                                )
+                            ).fetchall()
 
                 self._send_json(200, {"consultations": rows})
+                return
+
+            # Профиль одобренного врача или аптеки для синхронизации на устройстве
+            if path == "/api/staff/profile":
+                staff = self._get_current_user()
+
+                if (
+                    not is_approved_user(staff)
+                    or staff.get("role") not in ("doctor", "pharmacy")
+                ):
+                    self._send_json(403, {"error": "Staff access required"})
+                    return
+
+                with get_db() as conn:
+                    if staff["role"] == "doctor":
+                        row = conn.execute(
+                            """
+                            SELECT full_name, phone, email, specialty,
+                                   education, experience_years, workplace,
+                                   documents, city, status
+                            FROM doctors
+                            WHERE user_id = %s AND status = 'approved'
+                            LIMIT 1
+                            """,
+                            (staff["id"],)
+                        ).fetchone()
+                        if not row:
+                            self._send_json(404, {"error": "Profile not found"})
+                            return
+                        self._send_json(200, {
+                            "role": "doctor",
+                            "profile": row
+                        })
+                    else:
+                        row = conn.execute(
+                            """
+                            SELECT name, owner_name, phone, email, city,
+                                   address, working_hours, license_number,
+                                   status
+                            FROM pharmacies
+                            WHERE user_id = %s AND status = 'approved'
+                            LIMIT 1
+                            """,
+                            (staff["id"],)
+                        ).fetchone()
+                        if not row:
+                            self._send_json(404, {"error": "Profile not found"})
+                            return
+                        self._send_json(200, {
+                            "role": "pharmacy",
+                            "profile": row
+                        })
+                return
+
+            # ── Защищённый чат клиента и врача ──────────────────────
+            if path.startswith("/api/chats/"):
+                user = self._get_current_user()
+
+                if not user:
+                    self._send_json(401, {"error": "Unauthorized"})
+                    return
+
+                parts = path.strip("/").split("/")
+
+                if (
+                    len(parts) == 4
+                    and parts[0] == "api"
+                    and parts[1] == "chats"
+                    and parts[3] == "messages"
+                ):
+                    try:
+                        consultation_id = int(parts[2])
+                    except ValueError:
+                        self._send_json(400, {"error": "Invalid consultation ID"})
+                        return
+
+                    if not get_chat_participant(consultation_id, user):
+                        self._send_json(403, {"error": "Chat access denied"})
+                        return
+
+                    with get_db() as conn:
+                        rows = conn.execute(
+                            """
+                            SELECT id, consultation_id, sender_id, sender_role,
+                                   message_type, text, attachment_name, attachment_type,
+                                   (attachment_data <> '') AS has_attachment,
+                                   recommendation_json, created_at, is_read,
+                                   client_msg_id
+                            FROM consultation_messages
+                            WHERE consultation_id = %s
+                            ORDER BY id ASC
+                            """,
+                            (consultation_id,)
+                        ).fetchall()
+
+                        conn.execute(
+                            """
+                            UPDATE consultation_messages
+                            SET is_read = TRUE
+                            WHERE consultation_id = %s AND sender_id <> %s
+                            """,
+                            (consultation_id, user["id"])
+                        )
+
+                    self._send_json(200, {"messages": rows})
+                    return
+
+                if (
+                    len(parts) == 6
+                    and parts[0] == "api"
+                    and parts[1] == "chats"
+                    and parts[3] == "messages"
+                    and parts[5] == "attachment"
+                ):
+                    try:
+                        consultation_id = int(parts[2])
+                        message_id = int(parts[4])
+                    except ValueError:
+                        self._send_json(400, {"error": "Invalid ID"})
+                        return
+
+                    if not get_chat_participant(consultation_id, user):
+                        self._send_json(403, {"error": "Chat access denied"})
+                        return
+
+                    with get_db() as conn:
+                        row = conn.execute(
+                            """
+                            SELECT attachment_data, attachment_name, attachment_type
+                            FROM consultation_messages
+                            WHERE id = %s AND consultation_id = %s
+                            """,
+                            (message_id, consultation_id)
+                        ).fetchone()
+
+                    if not row:
+                        self._send_json(404, {"error": "Attachment not found"})
+                        return
+
+                    self._send_json(200, {
+                        "attachmentData": row["attachment_data"] or "",
+                        "attachmentName": row["attachment_name"] or "",
+                        "attachmentType": row["attachment_type"] or ""
+                    })
+                    return
+
+                self._send_json(404, {"error": "Not found"})
                 return
 
             # Проверяем администратора
             if path.startswith("/api/admin/") or path == "/api/consultations":
                 admin = self._get_current_user()
 
-                if not admin or admin.get("role") != "admin":
+                if (
+                    not is_approved_user(admin)
+                    or admin.get("role") != "admin"
+                ):
                     self._send_json(403, {
                         "error": "Admin access required"
                     })
@@ -1498,11 +1985,417 @@ class SalomatiHandler(BaseHTTPRequestHandler):
             })
             return
 
+        # Отметить все уведомления администратора прочитанными
+        if path == "/api/admin/notifications/read":
+            admin = self._get_current_user()
+
+            if (
+                not is_approved_user(admin)
+                or admin.get("role") != "admin"
+            ):
+                self._send_json(403, {"error": "Admin access required"})
+                return
+
+            try:
+                with get_db() as conn:
+                    conn.execute(
+                        """
+                        UPDATE admin_notifications
+                        SET is_read = TRUE
+                        WHERE is_read = FALSE
+                        """
+                    )
+
+                self._send_json(200, {"ok": True, "unreadCount": 0})
+            except Exception as exc:
+                print(f"[ADMIN NOTIF READ] Error: {exc}")
+                self._send_json(500, {"error": "Server error"})
+
+            return
+
+        # Удаление клиента администратором (вместе с его данными)
+        if path.startswith("/api/admin/users/") and path.endswith("/delete"):
+            admin = self._get_current_user()
+
+            if (
+                not is_approved_user(admin)
+                or admin.get("role") != "admin"
+            ):
+                self._send_json(403, {"error": "Admin access required"})
+                return
+
+            parts = path.strip("/").split("/")
+
+            if (
+                len(parts) != 5
+                or parts[0] != "api"
+                or parts[1] != "admin"
+                or parts[2] != "users"
+                or parts[4] != "delete"
+            ):
+                self._send_json(404, {"error": "Not found"})
+                return
+
+            try:
+                target_user_id = int(parts[3])
+            except ValueError:
+                self._send_json(400, {"error": "Invalid user ID"})
+                return
+
+            try:
+                with get_db() as conn:
+                    target = conn.execute(
+                        """
+                        SELECT id, role, first_name, last_name, phone
+                        FROM users
+                        WHERE id = %s
+                        """,
+                        (target_user_id,)
+                    ).fetchone()
+
+                    if not target:
+                        self._send_json(404, {"error": "User not found"})
+                        return
+
+                    if target["role"] != "client":
+                        self._send_json(400, {
+                            "error": "Можно удалить только клиента"
+                        })
+                        return
+
+                    conn.execute(
+                        """
+                        DELETE FROM consultation_messages
+                        WHERE consultation_id IN (
+                            SELECT id FROM consultations WHERE user_id = %s
+                        )
+                        """,
+                        (target_user_id,)
+                    )
+                    conn.execute(
+                        "DELETE FROM consultations WHERE user_id = %s",
+                        (target_user_id,)
+                    )
+                    conn.execute(
+                        "DELETE FROM orders WHERE user_id = %s",
+                        (target_user_id,)
+                    )
+                    conn.execute(
+                        "DELETE FROM sessions WHERE user_id = %s",
+                        (target_user_id,)
+                    )
+                    conn.execute(
+                        "DELETE FROM device_tokens WHERE user_id = %s",
+                        (target_user_id,)
+                    )
+                    conn.execute(
+                        "DELETE FROM users WHERE id = %s",
+                        (target_user_id,)
+                    )
+
+                self._send_json(200, {
+                    "ok": True,
+                    "userId": target_user_id,
+                    "deleted": True
+                })
+            except Exception as exc:
+                print(f"[ADMIN DELETE CLIENT] Error: {exc}")
+                self._send_json(500, {"error": "Server error"})
+
+            return
+
+        # ── Отправка сообщения в защищённый чат ──────────────────
+        if path.startswith("/api/chats/"):
+            user = self._get_current_user()
+
+            if not user:
+                self._send_json(401, {"error": "Unauthorized"})
+                return
+
+            parts = path.strip("/").split("/")
+
+            if not (
+                len(parts) == 4
+                and parts[0] == "api"
+                and parts[1] == "chats"
+                and parts[3] == "messages"
+            ):
+                self._send_json(404, {"error": "Not found"})
+                return
+
+            try:
+                consultation_id = int(parts[2])
+            except ValueError:
+                self._send_json(400, {"error": "Invalid consultation ID"})
+                return
+
+            consultation = get_chat_participant(consultation_id, user)
+            if not consultation:
+                self._send_json(403, {"error": "Chat access denied"})
+                return
+
+            sender_role = user.get("role")
+            msg_type = str(data.get("type", "text")).strip().lower()
+
+            if msg_type not in ("text", "image", "document", "recommendation"):
+                self._send_json(400, {"error": "Invalid message type"})
+                return
+
+            if msg_type == "recommendation" and sender_role != "doctor":
+                self._send_json(403, {
+                    "error": "Only doctor can send recommendations"
+                })
+                return
+
+            text = str(data.get("text", "")).strip()[:4000]
+            attachment_name = str(data.get("attachmentName", "")).strip()[:255]
+            attachment_type = str(data.get("attachmentType", "")).strip()[:120]
+            attachment_data = str(data.get("attachmentData", "")).strip()
+            recommendation = data.get("recommendation")
+            recommendation_json = ""
+            item_count = 0
+
+            if msg_type == "text" and not text:
+                self._send_json(400, {"error": "Message text is required"})
+                return
+
+            if msg_type in ("image", "document") and not attachment_data:
+                self._send_json(400, {"error": "Attachment is required"})
+                return
+
+            if len(attachment_data) > 8_000_000:
+                self._send_json(413, {"error": "Attachment is too large"})
+                return
+
+            if msg_type == "recommendation":
+                if not isinstance(recommendation, dict):
+                    self._send_json(400, {"error": "Recommendation is required"})
+                    return
+                items = recommendation.get("items")
+                if not isinstance(items, list) or not items:
+                    self._send_json(400, {"error": "Select at least one medicine"})
+                    return
+                item_count = len(items)
+                recommendation_json = json.dumps(recommendation, ensure_ascii=False)
+
+            client_msg_id = 0
+            try:
+                client_msg_id = int(data.get("clientMsgId", 0) or 0)
+            except (TypeError, ValueError):
+                client_msg_id = 0
+
+            created_at = int(time.time() * 1000)
+
+            with get_db() as conn:
+                if client_msg_id > 0:
+                    existing = conn.execute(
+                        """
+                        SELECT id, created_at
+                        FROM consultation_messages
+                        WHERE consultation_id = %s
+                          AND sender_id = %s
+                          AND client_msg_id = %s
+                        LIMIT 1
+                        """,
+                        (consultation_id, user["id"], client_msg_id)
+                    ).fetchone()
+
+                    if existing:
+                        self._send_json(200, {
+                            "ok": True,
+                            "serverId": existing["id"],
+                            "createdAt": existing["created_at"]
+                        })
+                        return
+
+                row = conn.execute(
+                    """
+                    INSERT INTO consultation_messages (
+                        consultation_id, sender_id, sender_role,
+                        message_type, text, attachment_name, attachment_type,
+                        attachment_data, recommendation_json,
+                        created_at, is_read, client_msg_id
+                    )
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, FALSE, %s)
+                    RETURNING id, created_at
+                    """,
+                    (
+                        consultation_id,
+                        user["id"],
+                        sender_role,
+                        msg_type,
+                        text,
+                        attachment_name,
+                        attachment_type,
+                        attachment_data,
+                        recommendation_json,
+                        created_at,
+                        client_msg_id
+                    )
+                ).fetchone()
+
+            server_id = row["id"]
+            created_at = row["created_at"]
+
+            recipient_id = (
+                consultation.get("user_id")
+                if sender_role == "doctor"
+                else consultation.get("doctor_user_id")
+            )
+
+            if msg_type == "recommendation":
+                push_title = "Рекомендация врача"
+                push_body = f"Врач отправил вам рекомендацию: {item_count} препар."
+            elif sender_role == "doctor":
+                push_title = "Сообщение от врача"
+                if msg_type == "image":
+                    push_body = "Фото"
+                elif msg_type == "document":
+                    push_body = f"Документ: {attachment_name or 'файл'}"
+                else:
+                    push_body = text[:160]
+            else:
+                push_title = "Сообщение от пациента"
+                if msg_type == "image":
+                    push_body = "Фото"
+                elif msg_type == "document":
+                    push_body = f"Документ: {attachment_name or 'файл'}"
+                else:
+                    push_body = text[:160]
+
+            if recipient_id:
+                send_push(
+                    _tokens_for_users([recipient_id]),
+                    push_title,
+                    push_body,
+                    {
+                        "type": "message",
+                        "event": "chat_message",
+                        "screen": "chat",
+                        "consultationId": consultation_id,
+                        "messageId": server_id,
+                        "messageType": msg_type
+                    }
+                )
+
+            self._send_json(201, {
+                "ok": True,
+                "serverId": server_id,
+                "createdAt": created_at
+            })
+            return
+
+        # Одобрение/отклонение врача или аптеки по ID пользователя
+        if path.startswith("/api/admin/users/") and path.endswith("/status"):
+            admin = self._get_current_user()
+
+            if (
+                not admin
+                or admin.get("role") != "admin"
+                or not is_approved_user(admin)
+            ):
+                self._send_json(403, {"error": "Admin access required"})
+                return
+
+            parts = path.strip("/").split("/")
+
+            if (
+                len(parts) != 5
+                or parts[0] != "api"
+                or parts[1] != "admin"
+                or parts[2] != "users"
+                or parts[4] != "status"
+            ):
+                self._send_json(404, {"error": "Not found"})
+                return
+
+            try:
+                target_user_id = int(parts[3])
+            except ValueError:
+                self._send_json(400, {"error": "Invalid user ID"})
+                return
+
+            new_status = data.get("status")
+
+            if new_status not in ("approved", "rejected", "pending"):
+                self._send_json(400, {"error": "Invalid status"})
+                return
+
+            try:
+                with get_db() as conn:
+                    target = conn.execute(
+                        """
+                        SELECT id, role, first_name, last_name, phone
+                        FROM users
+                        WHERE id = %s
+                        """,
+                        (target_user_id,)
+                    ).fetchone()
+
+                    if not target:
+                        self._send_json(404, {"error": "User not found"})
+                        return
+
+                    if target["role"] not in ("doctor", "pharmacy"):
+                        self._send_json(400, {
+                            "error": "Only doctor or pharmacy accounts can be moderated"
+                        })
+                        return
+
+                    conn.execute(
+                        "UPDATE users SET status = %s WHERE id = %s",
+                        (new_status, target_user_id)
+                    )
+                    conn.execute(
+                        "UPDATE doctors SET status = %s WHERE user_id = %s",
+                        (new_status, target_user_id)
+                    )
+                    conn.execute(
+                        "UPDATE pharmacies SET status = %s WHERE user_id = %s",
+                        (new_status, target_user_id)
+                    )
+
+                role_label = "Врач" if target["role"] == "doctor" else "Аптека"
+                status_label = {
+                    "approved": "подтверждён",
+                    "rejected": "отклонён",
+                    "pending": "возвращён на проверку"
+                }.get(new_status, new_status)
+                target_name = (
+                    f"{target.get('first_name', '')} {target.get('last_name', '')}".strip()
+                    or target.get("phone", "")
+                )
+                create_admin_notification(
+                    event_type="moderation",
+                    title=f"{role_label}: заявка {status_label}",
+                    message=(
+                        f"{target_name}\n"
+                        f"Телефон: {target.get('phone', '')}\n"
+                        f"Статус: {new_status}"
+                    ),
+                    user_id=target_user_id,
+                    user_role=target["role"]
+                )
+
+                self._send_json(200, {
+                    "ok": True,
+                    "userId": target_user_id,
+                    "status": new_status
+                })
+            except Exception as exc:
+                print(f"[ADMIN USER STATUS] Error: {exc}")
+                self._send_json(500, {"error": "Server error"})
+
+            return
+
         # Одобрение или отклонение заявок врачей и аптек
         if path.startswith("/api/admin/doctors/") or path.startswith("/api/admin/pharmacies/"):
             admin = self._get_current_user()
 
-            if not admin or admin.get("role") != "admin":
+            if (
+                not is_approved_user(admin)
+                or admin.get("role") != "admin"
+            ):
                 self._send_json(403, {"error": "Admin access required"})
                 return
 
@@ -1534,6 +2427,15 @@ class SalomatiHandler(BaseHTTPRequestHandler):
 
             try:
                 with get_db() as conn:
+                    target = conn.execute(
+                        """
+                        SELECT id, first_name, last_name, phone
+                        FROM users
+                        WHERE id = %s
+                        """,
+                        (user_id,)
+                    ).fetchone()
+
                     result = conn.execute(
                         f"UPDATE {table} SET status = %s WHERE user_id = %s",
                         (new_status, user_id)
@@ -1547,6 +2449,29 @@ class SalomatiHandler(BaseHTTPRequestHandler):
                         "UPDATE users SET status = %s WHERE id = %s",
                         (new_status, user_id)
                     )
+
+                role_label = "Врач" if table == "doctors" else "Аптека"
+                status_label = {
+                    "approved": "подтверждён",
+                    "rejected": "отклонён",
+                    "pending": "возвращён на проверку"
+                }.get(new_status, new_status)
+                target_name = (
+                    f"{target.get('first_name', '')} {target.get('last_name', '')}".strip()
+                    if target else ""
+                ) or (target.get("phone", "") if target else "")
+                target_role = "doctor" if table == "doctors" else "pharmacy"
+                create_admin_notification(
+                    event_type="moderation",
+                    title=f"{role_label}: заявка {status_label}",
+                    message=(
+                        f"{target_name}\n"
+                        f"Телефон: {target.get('phone', '') if target else ''}\n"
+                        f"Статус: {new_status}"
+                    ),
+                    user_id=user_id,
+                    user_role=target_role
+                )
 
                 self._send_json(200, {
                     "ok": True,
@@ -1579,14 +2504,33 @@ class SalomatiHandler(BaseHTTPRequestHandler):
                         (client_id,)
                     ).fetchone()
 
+                    pharmacy_name_value = str(data.get("pharmacyName", "")).strip()
+                    pharmacy_row = conn.execute(
+                        """
+                        SELECT p.user_id
+                        FROM pharmacies p
+                        JOIN users u ON u.id = p.user_id
+                        WHERE p.name = %s
+                          AND p.status = 'approved'
+                          AND u.role = 'pharmacy'
+                          AND u.status = 'approved'
+                        ORDER BY p.user_id
+                        LIMIT 1
+                        """,
+                        (pharmacy_name_value,)
+                    ).fetchone()
+                    pharmacy_user_id = (
+                        pharmacy_row["user_id"] if pharmacy_row else None
+                    )
+
                     row = conn.execute(
                         """
                         INSERT INTO orders (
                             client_order_id, user_id, items_summary,
                             total_amount, delivery_address, delivery_type,
-                            pharmacy_name, status, created_at
+                            pharmacy_name, pharmacy_user_id, status, created_at
                         )
-                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                         RETURNING id
                         """,
                         (
@@ -1596,7 +2540,8 @@ class SalomatiHandler(BaseHTTPRequestHandler):
                             data.get("totalAmount", 0.0),
                             data.get("deliveryAddress", ""),
                             data.get("deliveryType", "delivery"),
-                            data.get("pharmacyName", ""),
+                            pharmacy_name_value,
+                            pharmacy_user_id,
                             data.get("status", "new"),
                             data.get("createdAt", 0)
                         )
@@ -1626,8 +2571,13 @@ class SalomatiHandler(BaseHTTPRequestHandler):
 
                 # Push аптеке, к которой относится заказ
                 pharmacy_name = data.get("pharmacyName", "")
+                pharmacy_tokens = (
+                    _tokens_for_users([pharmacy_user_id])
+                    if pharmacy_user_id
+                    else _tokens_for_pharmacy(pharmacy_name)
+                )
                 send_push(
-                    _tokens_for_pharmacy(pharmacy_name),
+                    pharmacy_tokens,
                     f"Новый заказ #{server_id}",
                     (
                         f"{client_name} • {data.get('itemsSummary', '')}\n"
@@ -1693,21 +2643,62 @@ class SalomatiHandler(BaseHTTPRequestHandler):
                         (client_id,)
                     ).fetchone()
 
+                    doctor_name_value = str(data.get("doctorName", "")).strip()
+                    doctor_phone_value = str(data.get("doctorPhone", "")).strip()
+                    doctor_row = None
+
+                    if doctor_phone_value:
+                        doctor_row = conn.execute(
+                            """
+                            SELECT d.user_id
+                            FROM doctors d
+                            JOIN users u ON u.id = d.user_id
+                            WHERE d.phone = %s
+                              AND d.status = 'approved'
+                              AND u.role = 'doctor'
+                              AND u.status = 'approved'
+                            LIMIT 1
+                            """,
+                            (doctor_phone_value,)
+                        ).fetchone()
+
+                    if doctor_row is None and doctor_name_value:
+                        matches = conn.execute(
+                            """
+                            SELECT d.user_id
+                            FROM doctors d
+                            JOIN users u ON u.id = d.user_id
+                            WHERE d.full_name = %s
+                              AND d.status = 'approved'
+                              AND u.role = 'doctor'
+                              AND u.status = 'approved'
+                            """,
+                            (doctor_name_value,)
+                        ).fetchall()
+                        if len(matches) == 1:
+                            doctor_row = matches[0]
+
+                    doctor_user_id = (
+                        doctor_row["user_id"] if doctor_row else None
+                    )
+
                     row = conn.execute(
                         """
                         INSERT INTO consultations (
                             client_consult_id, user_id, doctor_id,
-                            doctor_name, specialty, date, time,
-                            status, notes
+                            doctor_name, doctor_phone, doctor_user_id,
+                            specialty, date, time, status, notes
                         )
-                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                         RETURNING id
                         """,
                         (
                             data.get("id", 0),
                             client_id,
                             data.get("doctorId", 0),
-                            data.get("doctorName", ""),
+                            doctor_name_value,
+                            doctor_phone_value,
+                            doctor_user_id,
                             data.get("specialty", ""),
                             data.get("date", ""),
                             data.get("time", ""),
@@ -1739,9 +2730,16 @@ class SalomatiHandler(BaseHTTPRequestHandler):
                     user_role="client"
                 )
 
-                # Push врачу о новой записи
+                # Push врачу о новой записи (только выбранному врачу)
+                if doctor_user_id:
+                    doctor_tokens = _tokens_for_users([doctor_user_id])
+                elif doctor_phone_value:
+                    doctor_tokens = []
+                else:
+                    doctor_tokens = _tokens_for_doctor(doctor_name_value)
+
                 send_push(
-                    _tokens_for_doctor(data.get("doctorName", "")),
+                    doctor_tokens,
                     "Новая запись к врачу",
                     (
                         f"{client_name} • {data.get('date', '')} "
@@ -1776,7 +2774,10 @@ class SalomatiHandler(BaseHTTPRequestHandler):
             if path.startswith("/api/orders/") and path.endswith("/status"):
                 staff = self._get_current_user()
 
-                if not staff or staff.get("role") not in ("admin", "pharmacy"):
+                if (
+                    not is_approved_user(staff)
+                    or staff.get("role") not in ("admin", "pharmacy")
+                ):
                     self._send_json(403, {"error": "Staff access required"})
                     return
 
@@ -1802,7 +2803,7 @@ class SalomatiHandler(BaseHTTPRequestHandler):
                 with get_db() as conn:
                     existing = conn.execute(
                         """
-                        SELECT user_id, pharmacy_name
+                        SELECT user_id, pharmacy_name, pharmacy_user_id
                         FROM orders
                         WHERE id = %s
                         """,
@@ -1815,15 +2816,29 @@ class SalomatiHandler(BaseHTTPRequestHandler):
 
                     if staff.get("role") == "pharmacy":
                         own = conn.execute(
-                            "SELECT name FROM pharmacies WHERE user_id = %s",
+                            """
+                            SELECT name FROM pharmacies
+                            WHERE user_id = %s AND status = 'approved'
+                            LIMIT 1
+                            """,
                             (staff["id"],)
                         ).fetchone()
 
-                        if (
-                            own and own["name"]
-                            and existing["pharmacy_name"]
-                            and own["name"] != existing["pharmacy_name"]
-                        ):
+                        if not own:
+                            self._send_json(403, {
+                                "error": "Pharmacy is not approved"
+                            })
+                            return
+
+                        if existing["pharmacy_user_id"] is not None:
+                            owns = existing["pharmacy_user_id"] == staff["id"]
+                        else:
+                            owns = bool(
+                                existing["pharmacy_name"]
+                                and own["name"] == existing["pharmacy_name"]
+                            )
+
+                        if not owns:
                             self._send_json(403, {
                                 "error": "Order belongs to another pharmacy"
                             })
@@ -1885,6 +2900,22 @@ class SalomatiHandler(BaseHTTPRequestHandler):
 
                 title, body = order_push[new_status]
 
+                actor_name = (
+                    f"{staff.get('first_name', '')} {staff.get('last_name', '')}".strip()
+                    or "Сотрудник"
+                )
+                create_admin_notification(
+                    event_type="order_status",
+                    title=f"Статус заказа #{order_id} изменён",
+                    message=(
+                        f"{actor_name} ({staff.get('role', '')})\n"
+                        f"Новый статус: {new_status}\n"
+                        f"Клиент ID: {row['user_id']}"
+                    ),
+                    user_id=row["user_id"],
+                    user_role="client"
+                )
+
                 send_push(
                     _tokens_for_users([row["user_id"]]),
                     title,
@@ -1909,7 +2940,10 @@ class SalomatiHandler(BaseHTTPRequestHandler):
             if path.startswith("/api/consultations/") and path.endswith("/status"):
                 staff = self._get_current_user()
 
-                if not staff or staff.get("role") not in ("admin", "doctor"):
+                if (
+                    not is_approved_user(staff)
+                    or staff.get("role") not in ("admin", "doctor")
+                ):
                     self._send_json(403, {"error": "Staff access required"})
                     return
 
@@ -1931,7 +2965,8 @@ class SalomatiHandler(BaseHTTPRequestHandler):
                 with get_db() as conn:
                     existing = conn.execute(
                         """
-                        SELECT user_id, date, time, doctor_name
+                        SELECT user_id, date, time, doctor_name,
+                               doctor_phone, doctor_user_id
                         FROM consultations
                         WHERE id = %s
                         """,
@@ -1946,15 +2981,47 @@ class SalomatiHandler(BaseHTTPRequestHandler):
 
                     if staff.get("role") == "doctor":
                         own = conn.execute(
-                            "SELECT full_name FROM doctors WHERE user_id = %s",
+                            """
+                            SELECT full_name, phone FROM doctors
+                            WHERE user_id = %s AND status = 'approved'
+                            LIMIT 1
+                            """,
                             (staff["id"],)
                         ).fetchone()
 
-                        if (
-                            own and own["full_name"]
-                            and existing["doctor_name"]
-                            and own["full_name"] != existing["doctor_name"]
-                        ):
+                        if not own:
+                            self._send_json(403, {
+                                "error": "Doctor is not approved"
+                            })
+                            return
+
+                        if existing["doctor_user_id"] is not None:
+                            owns = existing["doctor_user_id"] == staff["id"]
+                        elif (existing.get("doctor_phone") or "").strip():
+                            owns = own["phone"] == existing["doctor_phone"]
+                        else:
+                            owns = False
+                            if (
+                                existing.get("doctor_name")
+                                and own["full_name"] == existing["doctor_name"]
+                            ):
+                                same_name = conn.execute(
+                                    """
+                                    SELECT COUNT(*) AS total
+                                    FROM doctors d
+                                    JOIN users u ON u.id = d.user_id
+                                    WHERE d.full_name = %s
+                                      AND d.status = 'approved'
+                                      AND u.role = 'doctor'
+                                      AND u.status = 'approved'
+                                    """,
+                                    (own["full_name"],)
+                                ).fetchone()
+                                owns = bool(
+                                    same_name and same_name["total"] == 1
+                                )
+
+                        if not owns:
                             self._send_json(403, {
                                 "error": "Consultation belongs to another doctor"
                             })
@@ -1999,6 +3066,23 @@ class SalomatiHandler(BaseHTTPRequestHandler):
                 }
 
                 title, body = consultation_push[new_status]
+
+                actor_name = (
+                    f"{staff.get('first_name', '')} {staff.get('last_name', '')}".strip()
+                    or "Сотрудник"
+                )
+                create_admin_notification(
+                    event_type="consultation_status",
+                    title=f"Статус консультации #{consultation_id} изменён",
+                    message=(
+                        f"{actor_name} ({staff.get('role', '')})\n"
+                        f"Врач: {doctor_name}\n"
+                        f"Новый статус: {new_status}\n"
+                        f"Клиент ID: {row['user_id']}"
+                    ),
+                    user_id=row["user_id"],
+                    user_role="client"
+                )
 
                 send_push(
                     _tokens_for_users([row["user_id"]]),
