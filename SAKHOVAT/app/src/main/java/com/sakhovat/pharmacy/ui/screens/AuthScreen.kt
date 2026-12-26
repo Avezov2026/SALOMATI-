@@ -1,5 +1,6 @@
 package com.sakhovat.pharmacy.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -9,14 +10,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Login
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -30,10 +34,9 @@ import com.sakhovat.pharmacy.ui.SalomatiViewModel
 import com.sakhovat.pharmacy.ui.theme.*
 
 /**
- * Экран авторизации и регистрации с тремя ролевыми сценариями:
- * 1. Клиент
- * 2. Врач (с заявкой на проверку)
- * 3. Владелец аптеки (с заявкой на проверку)
+ * Современный экран входа и регистрации (клиент / врач / аптека):
+ * крупный бренд-блок, сегментированный переключатель, аккуратные поля
+ * и понятные подсказки о проверке документов.
  */
 @Composable
 fun AuthScreen(
@@ -90,23 +93,33 @@ fun AuthScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(SalomatiSurface)
-                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onBackClick) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.btn_back),
-                        tint = SalomatiTextPrimary
-                    )
+                Surface(
+                    shape = CircleShape,
+                    color = SalomatiSurface,
+                    shadowElevation = if (LocalSalomatiPalette.current.isDark) 0.dp else 1.dp
+                ) {
+                    IconButton(onClick = onBackClick, modifier = Modifier.size(42.dp)) {
+                        Icon(
+                            Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = stringResource(R.string.btn_back),
+                            tint = SalomatiTextPrimary,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
                 }
+
+                Spacer(Modifier.width(12.dp))
+
                 Text(
                     text = if (isRegister) stringResource(R.string.auth_register_title)
                            else stringResource(R.string.auth_login_title),
                     color = SalomatiTextPrimary,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.3).sp
                 )
             }
         }
@@ -116,88 +129,30 @@ fun AuthScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(20.dp),
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Логотип
-            Box(
-                modifier = Modifier
-                    .size(68.dp)
-                    .background(SalomatiGreenDark, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "S",
-                    color = Color.White,
-                    fontSize = 34.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
-            }
+            Spacer(Modifier.height(8.dp))
 
-            Spacer(Modifier.height(10.dp))
+            AuthBrandHeader()
 
-            Text(
-                text = "SALOMATI",
-                color = SalomatiGreen,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.ExtraBold,
-                letterSpacing = 2.sp
+            Spacer(Modifier.height(22.dp))
+
+            AuthModeSwitch(
+                isRegister = isRegister,
+                onChange = { isRegister = it }
             )
 
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(18.dp))
 
-            // Переключатель: Вход / Регистрация
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(SalomatiCard)
-                    .padding(4.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (!isRegister) SalomatiGreen else Color.Transparent)
-                        .clickable { isRegister = false }
-                        .padding(vertical = 10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(R.string.auth_btn_login),
-                        color = if (!isRegister) Color.White else SalomatiTextSecond,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (isRegister) SalomatiGreen else Color.Transparent)
-                        .clickable { isRegister = true }
-                        .padding(vertical = 10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(R.string.auth_btn_register),
-                        color = if (isRegister) Color.White else SalomatiTextSecond,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(20.dp))
-
-            // ─── ФОРМА РЕГИСТРАЦИИ С ВЫБОРОМ РОЛЕЙ ──────────────
+            // ─── Регистрация: выбор роли и поля ─────────────────
             if (isRegister) {
-                // Выбор роли: Клиент / Врач / Аптека
                 Text(
                     text = stringResource(R.string.auth_select_role),
                     color = SalomatiTextSecond,
                     fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -207,336 +162,252 @@ fun AuthScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    RoleSelectChip(
+                    RoleChip(
                         label = stringResource(R.string.role_client),
-                        icon = Icons.Default.Person,
+                        icon = Icons.Rounded.Person,
                         isSelected = selectedRole == "client",
                         onClick = { selectedRole = "client" },
                         modifier = Modifier.weight(1f)
                     )
-                    RoleSelectChip(
+                    RoleChip(
                         label = stringResource(R.string.role_doctor),
-                        icon = Icons.Default.MedicalServices,
+                        icon = Icons.Rounded.MedicalServices,
                         isSelected = selectedRole == "doctor",
                         onClick = { selectedRole = "doctor" },
                         modifier = Modifier.weight(1f)
                     )
-                    RoleSelectChip(
+                    RoleChip(
                         label = stringResource(R.string.role_pharmacy),
-                        icon = Icons.Default.LocalPharmacy,
+                        icon = Icons.Rounded.LocalPharmacy,
                         isSelected = selectedRole == "pharmacy",
                         onClick = { selectedRole = "pharmacy" },
                         modifier = Modifier.weight(1f)
                     )
                 }
 
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(16.dp))
 
                 when (selectedRole) {
-                    // ── 1. Сценарий: Клиент ─────────────────────────
+                    // ── 1. Клиент ────────────────────────────────
                     "client" -> {
-                        OutlinedTextField(
+                        AuthField(
                             value = firstName,
                             onValueChange = { firstName = it },
-                            label = { Text(stringResource(R.string.auth_first_name)) },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp)
+                            label = stringResource(R.string.auth_first_name),
+                            icon = Icons.Rounded.Person
                         )
-
                         Spacer(Modifier.height(10.dp))
-
-                        OutlinedTextField(
+                        AuthField(
                             value = lastName,
                             onValueChange = { lastName = it },
-                            label = { Text(stringResource(R.string.auth_last_name)) },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp)
+                            label = stringResource(R.string.auth_last_name),
+                            icon = Icons.Rounded.Badge
                         )
-
                         Spacer(Modifier.height(10.dp))
-
-                        OutlinedTextField(
+                        AuthField(
                             value = email,
                             onValueChange = { email = it },
-                            label = { Text(stringResource(R.string.auth_email)) },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
+                            label = stringResource(R.string.auth_email),
+                            icon = Icons.Rounded.Email,
+                            keyboardType = KeyboardType.Email
                         )
-
                         Spacer(Modifier.height(10.dp))
-
-                        OutlinedTextField(
+                        AuthField(
                             value = birthDate,
                             onValueChange = { birthDate = it },
-                            label = { Text(stringResource(R.string.auth_birth_date)) },
-                            placeholder = { Text("ДД.ММ.ГГГГ") },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp)
+                            label = stringResource(R.string.auth_birth_date),
+                            placeholder = "ДД.ММ.ГГГГ",
+                            icon = Icons.Rounded.CalendarMonth
                         )
                     }
 
-                    // ── 2. Сценарий: Врач ───────────────────────────
+                    // ── 2. Врач ──────────────────────────────────
                     "doctor" -> {
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = SalomatiCardAlt),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.padding(bottom = 12.dp)
-                        ) {
-                            Text(
-                                text = "ℹ️ После подачи заявки администратор проверит квалификацию и активирует профиль врача.",
-                                color = SalomatiGreen,
-                                fontSize = 12.sp,
-                                modifier = Modifier.padding(12.dp),
-                                lineHeight = 16.sp
-                            )
-                        }
+                        InfoNotice(
+                            text = "После подачи заявки администратор проверит квалификацию и активирует профиль врача."
+                        )
 
-                        OutlinedTextField(
+                        Spacer(Modifier.height(12.dp))
+
+                        AuthField(
                             value = doctorFullName,
                             onValueChange = { doctorFullName = it },
-                            label = { Text("ФИО врача полностью") },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp)
+                            label = "ФИО врача полностью",
+                            icon = Icons.Rounded.Person
                         )
-
                         Spacer(Modifier.height(10.dp))
-
-                        OutlinedTextField(
+                        AuthField(
                             value = specialty,
                             onValueChange = { specialty = it },
-                            label = { Text(stringResource(R.string.auth_specialty)) },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp)
+                            label = stringResource(R.string.auth_specialty),
+                            icon = Icons.Rounded.MedicalServices
                         )
-
                         Spacer(Modifier.height(10.dp))
-
-                        OutlinedTextField(
+                        AuthField(
                             value = education,
                             onValueChange = { education = it },
-                            label = { Text(stringResource(R.string.auth_education)) },
-                            placeholder = { Text("ТГМУ им. Абуали ибни Сино") },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp)
+                            label = stringResource(R.string.auth_education),
+                            placeholder = "ТГМУ им. Абуали ибни Сино",
+                            icon = Icons.Rounded.School
                         )
-
                         Spacer(Modifier.height(10.dp))
-
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            AuthField(
                                 value = experienceYearsText,
                                 onValueChange = { experienceYearsText = it.filter { ch -> ch.isDigit() } },
-                                label = { Text(stringResource(R.string.auth_experience)) },
-                                modifier = Modifier.weight(1f),
-                                singleLine = true,
-                                shape = RoundedCornerShape(12.dp),
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                                label = stringResource(R.string.auth_experience),
+                                icon = Icons.Rounded.WorkHistory,
+                                keyboardType = KeyboardType.Number,
+                                modifier = Modifier.weight(1f)
                             )
-                            OutlinedTextField(
+                            AuthField(
                                 value = doctorCity,
                                 onValueChange = { doctorCity = it },
-                                label = { Text(stringResource(R.string.auth_city)) },
-                                modifier = Modifier.weight(1f),
-                                singleLine = true,
-                                shape = RoundedCornerShape(12.dp)
+                                label = stringResource(R.string.auth_city),
+                                icon = Icons.Rounded.LocationOn,
+                                modifier = Modifier.weight(1f)
                             )
                         }
-
                         Spacer(Modifier.height(10.dp))
-
-                        OutlinedTextField(
+                        AuthField(
                             value = workplace,
                             onValueChange = { workplace = it },
-                            label = { Text(stringResource(R.string.auth_workplace)) },
-                            placeholder = { Text("Больница №..., Медцентр...") },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp)
+                            label = stringResource(R.string.auth_workplace),
+                            placeholder = "Больница №..., Медцентр...",
+                            icon = Icons.Rounded.Business
                         )
-
                         Spacer(Modifier.height(10.dp))
-
-                        OutlinedTextField(
+                        AuthField(
                             value = doctorDocuments,
                             onValueChange = { doctorDocuments = it },
-                            label = { Text(stringResource(R.string.auth_documents)) },
-                            placeholder = { Text("Серия и номер лицензии") },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp)
+                            label = stringResource(R.string.auth_documents),
+                            placeholder = "Серия и номер лицензии",
+                            icon = Icons.Rounded.Description
                         )
-
                         Spacer(Modifier.height(10.dp))
-
-                        OutlinedTextField(
+                        AuthField(
                             value = email,
                             onValueChange = { email = it },
-                            label = { Text(stringResource(R.string.auth_email)) },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
+                            label = stringResource(R.string.auth_email),
+                            icon = Icons.Rounded.Email,
+                            keyboardType = KeyboardType.Email
                         )
                     }
 
-                    // ── 3. Сценарий: Владелец аптеки ────────────────
+                    // ── 3. Аптека ────────────────────────────────
                     "pharmacy" -> {
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = SalomatiCardAlt),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.padding(bottom = 12.dp)
-                        ) {
-                            Text(
-                                text = "ℹ️ После подачи заявки и проверки документов администратором аптека появится в публичном поиске.",
-                                color = SalomatiGreen,
-                                fontSize = 12.sp,
-                                modifier = Modifier.padding(12.dp),
-                                lineHeight = 16.sp
-                            )
-                        }
+                        InfoNotice(
+                            text = "После подачи заявки и проверки документов администратором аптека появится в публичном поиске."
+                        )
 
-                        OutlinedTextField(
+                        Spacer(Modifier.height(12.dp))
+
+                        AuthField(
                             value = pharmacyName,
                             onValueChange = { pharmacyName = it },
-                            label = { Text(stringResource(R.string.auth_pharmacy_name)) },
-                            placeholder = { Text("Аптека «Саховат» №...") },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp)
+                            label = stringResource(R.string.auth_pharmacy_name),
+                            placeholder = "Аптека «Саховат» №...",
+                            icon = Icons.Rounded.LocalPharmacy
                         )
-
                         Spacer(Modifier.height(10.dp))
-
-                        OutlinedTextField(
+                        AuthField(
                             value = ownerFullName,
                             onValueChange = { ownerFullName = it },
-                            label = { Text("ФИО владельца / представителя") },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp)
+                            label = "ФИО владельца / представителя",
+                            icon = Icons.Rounded.Person
                         )
-
                         Spacer(Modifier.height(10.dp))
-
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            AuthField(
                                 value = pharmacyCity,
                                 onValueChange = { pharmacyCity = it },
-                                label = { Text(stringResource(R.string.auth_city)) },
-                                modifier = Modifier.weight(1f),
-                                singleLine = true,
-                                shape = RoundedCornerShape(12.dp)
+                                label = stringResource(R.string.auth_city),
+                                icon = Icons.Rounded.LocationOn,
+                                modifier = Modifier.weight(1f)
                             )
-                            OutlinedTextField(
+                            AuthField(
                                 value = workingHours,
                                 onValueChange = { workingHours = it },
-                                label = { Text(stringResource(R.string.auth_working_hours)) },
-                                modifier = Modifier.weight(1f),
-                                singleLine = true,
-                                shape = RoundedCornerShape(12.dp)
+                                label = stringResource(R.string.auth_working_hours),
+                                icon = Icons.Rounded.Schedule,
+                                modifier = Modifier.weight(1f)
                             )
                         }
-
                         Spacer(Modifier.height(10.dp))
-
-                        OutlinedTextField(
+                        AuthField(
                             value = pharmacyAddress,
                             onValueChange = { pharmacyAddress = it },
-                            label = { Text(stringResource(R.string.auth_pharmacy_address)) },
-                            placeholder = { Text("ул. Рудаки, 45") },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp)
+                            label = stringResource(R.string.auth_pharmacy_address),
+                            placeholder = "ул. Рудаки, 45",
+                            icon = Icons.Rounded.Place
                         )
-
                         Spacer(Modifier.height(10.dp))
-
-                        OutlinedTextField(
+                        AuthField(
                             value = pharmacyLicense,
                             onValueChange = { pharmacyLicense = it },
-                            label = { Text(stringResource(R.string.auth_license)) },
-                            placeholder = { Text("Номер лицензии Минздрава РТ") },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp)
+                            label = stringResource(R.string.auth_license),
+                            placeholder = "Номер лицензии Минздрава РТ",
+                            icon = Icons.Rounded.VerifiedUser
                         )
-
                         Spacer(Modifier.height(10.dp))
-
-                        OutlinedTextField(
+                        AuthField(
                             value = email,
                             onValueChange = { email = it },
-                            label = { Text(stringResource(R.string.auth_email)) },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
+                            label = stringResource(R.string.auth_email),
+                            icon = Icons.Rounded.Email,
+                            keyboardType = KeyboardType.Email
                         )
                     }
                 }
 
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(14.dp))
             }
 
-            // ── Номер телефона (для всех) ─────────────────────────
-            OutlinedTextField(
+            // ── Телефон ──────────────────────────────────────────
+            AuthField(
                 value = phone,
                 onValueChange = { phone = it },
-                label = { Text(stringResource(R.string.auth_phone)) },
-                placeholder = { Text("+992XXXXXXXXX") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone)
+                label = stringResource(R.string.auth_phone),
+                placeholder = "+992XXXXXXXXX",
+                icon = Icons.Rounded.Phone,
+                keyboardType = KeyboardType.Phone
             )
 
             Spacer(Modifier.height(10.dp))
 
-            // ── Пароль (для всех) ─────────────────────────────────
-            OutlinedTextField(
+            // ── Пароль ───────────────────────────────────────────
+            AuthField(
                 value = password,
                 onValueChange = { password = it },
-                label = { Text(stringResource(R.string.auth_password)) },
-                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                trailingIcon = {
-                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                        Icon(
-                            if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                            contentDescription = null,
-                            tint = SalomatiTextSecond
-                        )
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+                label = stringResource(R.string.auth_password),
+                icon = Icons.Rounded.Lock,
+                keyboardType = KeyboardType.Password,
+                isPassword = true,
+                passwordVisible = passwordVisible,
+                onToggleVisibility = { passwordVisible = !passwordVisible }
             )
 
             if (isRegister) {
                 Spacer(Modifier.height(10.dp))
-
-                OutlinedTextField(
+                AuthField(
                     value = confirmPassword,
                     onValueChange = { confirmPassword = it },
-                    label = { Text(stringResource(R.string.auth_confirm_password)) },
-                    visualTransformation = PasswordVisualTransformation(),
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+                    label = stringResource(R.string.auth_confirm_password),
+                    icon = Icons.Rounded.Lock,
+                    keyboardType = KeyboardType.Password,
+                    isPassword = true,
+                    passwordVisible = passwordVisible,
+                    onToggleVisibility = { passwordVisible = !passwordVisible }
                 )
             }
 
-            // Ошибка авторизации
+            // ── Ошибка ───────────────────────────────────────────
             if (authError.isNotEmpty()) {
                 Spacer(Modifier.height(12.dp))
                 val errorMsg = when (authError) {
@@ -545,54 +416,33 @@ fun AuthScreen(
                     "err_passwords_mismatch" -> stringResource(R.string.err_passwords_mismatch)
                     "err_phone_invalid" -> stringResource(R.string.err_phone_invalid)
                     "err_phone_exists" -> stringResource(R.string.err_phone_exists)
+                    "err_name_invalid" -> stringResource(R.string.err_name_invalid)
+                    "err_pharmacy_name_invalid" -> stringResource(R.string.err_pharmacy_name_invalid)
+                    "err_email_invalid" -> stringResource(R.string.err_email_invalid)
+                    "err_fields_invalid" -> stringResource(R.string.err_fields_invalid)
+                    "err_create_account" -> stringResource(R.string.err_create_account)
                     "err_wrong_credentials" -> stringResource(R.string.err_wrong_credentials)
-                    else -> stringResource(R.string.err_create_account)
+                    "err_account_removed" -> stringResource(R.string.err_account_removed)
+                    else -> authError
                 }
-                Text(
-                    text = errorMsg,
-                    color = SalomatiError,
-                    fontSize = 13.sp,
-                    textAlign = TextAlign.Center
-                )
+                ErrorBanner(text = errorMsg)
             }
 
-            // Уведомление о заявке (для врача или аптеки)
+            // ── Уведомление о заявке ─────────────────────────────
             if (authNotice.isNotEmpty()) {
                 Spacer(Modifier.height(14.dp))
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = SalomatiCardAlt),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text("⏳", fontSize = 28.sp)
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = if (authNotice == "auth_doctor_pending_notice")
-                                stringResource(R.string.auth_doctor_pending_notice)
-                            else
-                                stringResource(R.string.auth_pharmacy_pending_notice),
-                            color = SalomatiGreen,
-                            fontSize = 13.sp,
-                            textAlign = TextAlign.Center,
-                            lineHeight = 18.sp
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        Button(
-                            onClick = onSuccess,
-                            colors = ButtonDefaults.buttonColors(containerColor = SalomatiGreen)
-                        ) {
-                            Text(stringResource(R.string.btn_continue), color = Color.White)
-                        }
-                    }
-                }
+                PendingNoticeCard(
+                    text = if (authNotice == "auth_doctor_pending_notice")
+                        stringResource(R.string.auth_doctor_pending_notice)
+                    else
+                        stringResource(R.string.auth_pharmacy_pending_notice),
+                    onContinue = onSuccess
+                )
             }
 
             Spacer(Modifier.height(20.dp))
 
-            // Кнопка действия (Войти / Зарегистрироваться)
+            // ── Кнопка действия ──────────────────────────────────
             Button(
                 onClick = {
                     if (isRegister) {
@@ -645,10 +495,17 @@ fun AuthScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(14.dp),
+                    .height(54.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = SalomatiGreen)
             ) {
+                Icon(
+                    if (isRegister) Icons.Rounded.PersonAdd else Icons.AutoMirrored.Rounded.Login,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(8.dp))
                 Text(
                     text = if (isRegister) stringResource(R.string.auth_btn_register)
                            else stringResource(R.string.auth_btn_login),
@@ -658,42 +515,349 @@ fun AuthScreen(
                 )
             }
 
-            Spacer(Modifier.height(24.dp))
+            TextButton(
+                onClick = { isRegister = !isRegister },
+                modifier = Modifier.padding(top = 6.dp)
+            ) {
+                Text(
+                    text = if (isRegister) stringResource(R.string.auth_has_account)
+                           else stringResource(R.string.auth_no_account),
+                    color = SalomatiGreen,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
         }
     }
 }
 
+// ─── Бренд-блок ───────────────────────────────────────────────
+
 @Composable
-private fun RoleSelectChip(
+private fun AuthBrandHeader() {
+    Box(
+        modifier = Modifier
+            .size(68.dp)
+            .background(
+                Brush.linearGradient(listOf(SalomatiGreenDark, SalomatiGreen)),
+                CircleShape
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "S",
+            color = Color.White,
+            fontSize = 34.sp,
+            fontWeight = FontWeight.ExtraBold
+        )
+    }
+
+    Spacer(Modifier.height(10.dp))
+
+    Text(
+        text = "SALOMATI",
+        color = SalomatiGreen,
+        fontSize = 24.sp,
+        fontWeight = FontWeight.ExtraBold,
+        letterSpacing = 2.sp
+    )
+
+    Spacer(Modifier.height(2.dp))
+
+    Text(
+        text = stringResource(R.string.app_tagline),
+        color = SalomatiTextSecond,
+        fontSize = 12.sp
+    )
+}
+
+// ─── Переключатель вход / регистрация ─────────────────────────
+
+@Composable
+private fun AuthModeSwitch(
+    isRegister: Boolean,
+    onChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(SalomatiCard)
+            .padding(4.dp)
+    ) {
+        ModeTab(
+            title = stringResource(R.string.auth_btn_login),
+            selected = !isRegister,
+            modifier = Modifier.weight(1f),
+            onClick = { onChange(false) }
+        )
+        ModeTab(
+            title = stringResource(R.string.auth_btn_register),
+            selected = isRegister,
+            modifier = Modifier.weight(1f),
+            onClick = { onChange(true) }
+        )
+    }
+}
+
+@Composable
+private fun ModeTab(
+    title: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(13.dp))
+            .background(if (selected) SalomatiGreen else Color.Transparent)
+            .clickable { onClick() }
+            .padding(vertical = 11.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = title,
+            color = if (selected) Color.White else SalomatiTextSecond,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 14.sp
+        )
+    }
+}
+
+// ─── Выбор роли ───────────────────────────────────────────────
+
+@Composable
+private fun RoleChip(
     label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (isSelected) SalomatiGreenDark else SalomatiCard)
-            .clickable { onClick() }
-            .padding(vertical = 10.dp, horizontal = 4.dp),
-        contentAlignment = Alignment.Center
+    Card(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (isSelected) SalomatiCardAlt else SalomatiCard
+        ),
+        border = BorderStroke(
+            width = if (isSelected) 1.5.dp else 1.dp,
+            color = if (isSelected) SalomatiGreen else SalomatiDivider
+        )
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 11.dp, horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             Icon(
                 icon,
                 contentDescription = null,
-                tint = if (isSelected) Color.White else SalomatiTextSecond,
+                tint = if (isSelected) SalomatiGreen else SalomatiTextSecond,
                 modifier = Modifier.size(20.dp)
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 text = label,
-                color = if (isSelected) Color.White else SalomatiTextPrimary,
+                color = if (isSelected) SalomatiTextPrimary else SalomatiTextSecond,
                 fontSize = 11.sp,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                textAlign = TextAlign.Center
+                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                lineHeight = 13.sp
             )
+        }
+    }
+}
+
+// ─── Поля формы ───────────────────────────────────────────────
+
+@Composable
+private fun AuthField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    placeholder: String? = null,
+    icon: ImageVector? = null,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    isPassword: Boolean = false,
+    passwordVisible: Boolean = false,
+    onToggleVisibility: (() -> Unit)? = null
+) {
+    TextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.fillMaxWidth(),
+        label = { Text(label) },
+        placeholder = placeholder?.let {
+            {
+                Text(
+                    text = it,
+                    color = SalomatiTextSecond,
+                    fontSize = 13.sp
+                )
+            }
+        },
+        leadingIcon = icon?.let {
+            {
+                Icon(
+                    it,
+                    contentDescription = null,
+                    tint = SalomatiGreen,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+        },
+        trailingIcon = if (isPassword) {
+            {
+                IconButton(onClick = { onToggleVisibility?.invoke() }) {
+                    Icon(
+                        if (passwordVisible) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,
+                        contentDescription = null,
+                        tint = SalomatiTextSecond,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+            }
+        } else {
+            null
+        },
+        singleLine = true,
+        shape = RoundedCornerShape(14.dp),
+        visualTransformation = if (isPassword && !passwordVisible) {
+            PasswordVisualTransformation()
+        } else {
+            VisualTransformation.None
+        },
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        textStyle = LocalTextStyle.current.copy(
+            color = SalomatiTextPrimary,
+            fontSize = 14.sp
+        ),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = SalomatiCardAlt,
+            unfocusedContainerColor = SalomatiCardAlt,
+            disabledContainerColor = SalomatiCardAlt,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+            disabledIndicatorColor = Color.Transparent,
+            cursorColor = SalomatiGreen,
+            focusedTextColor = SalomatiTextPrimary,
+            unfocusedTextColor = SalomatiTextPrimary,
+            focusedLabelColor = SalomatiGreen,
+            unfocusedLabelColor = SalomatiTextSecond,
+            focusedLeadingIconColor = SalomatiGreen,
+            unfocusedLeadingIconColor = SalomatiTextSecond
+        )
+    )
+}
+
+// ─── Информационные блоки ─────────────────────────────────────
+
+@Composable
+private fun InfoNotice(text: String) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = SalomatiCardAlt,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Icon(
+                Icons.Rounded.Info,
+                contentDescription = null,
+                tint = SalomatiGreen,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = text,
+                color = SalomatiTextSecond,
+                fontSize = 12.sp,
+                lineHeight = 17.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun ErrorBanner(text: String) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = SalomatiError.copy(alpha = 0.12f),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Rounded.ErrorOutline,
+                contentDescription = null,
+                tint = SalomatiError,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = text,
+                color = SalomatiError,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
+    }
+}
+
+@Composable
+private fun PendingNoticeCard(
+    text: String,
+    onContinue: () -> Unit
+) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = SalomatiCardAlt),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .background(SalomatiGreen.copy(alpha = 0.14f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Rounded.Schedule,
+                    contentDescription = null,
+                    tint = SalomatiGreen,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = text,
+                color = SalomatiTextPrimary,
+                fontSize = 13.sp,
+                textAlign = TextAlign.Center,
+                lineHeight = 18.sp
+            )
+            Spacer(Modifier.height(12.dp))
+            Button(
+                onClick = onContinue,
+                colors = ButtonDefaults.buttonColors(containerColor = SalomatiGreen),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text(stringResource(R.string.btn_continue), color = Color.White)
+            }
         }
     }
 }

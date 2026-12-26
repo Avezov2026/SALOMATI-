@@ -13,15 +13,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -38,9 +39,8 @@ import java.io.File
 import java.io.FileOutputStream
 
 /**
- * Личный кабинет пользователя (Клиента, Врача, Аптеки или Администратора).
- * Включает: аватар, ФИО, телефон, email, статус аккаунта, переключение языка,
- * быстрый доступ к заказам, консультациям, избранному и выход из системы.
+ * Современный личный кабинет: hero-карточка с аватаром и ролью,
+ * статус заявки, данные аккаунта и аккуратное меню разделов.
  */
 @Composable
 fun ProfileScreen(
@@ -82,7 +82,11 @@ fun ProfileScreen(
                     onUpdatePhoto(photoFile.absolutePath)
                 }
             } catch (e: Exception) {
-                // Ошибка загрузки фото
+                android.util.Log.e(
+                    "SALOMATI_PROFILE",
+                    "Failed to load profile photo",
+                    e
+                )
             }
         }
     }
@@ -93,23 +97,32 @@ fun ProfileScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(SalomatiSurface)
-                    .padding(horizontal = 12.dp, vertical = 14.dp),
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onBackClick) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.btn_back),
-                        tint = SalomatiTextPrimary
-                    )
+                Surface(
+                    shape = CircleShape,
+                    color = SalomatiSurface,
+                    shadowElevation = if (LocalSalomatiPalette.current.isDark) 0.dp else 1.dp
+                ) {
+                    IconButton(onClick = onBackClick, modifier = Modifier.size(42.dp)) {
+                        Icon(
+                            Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = stringResource(R.string.btn_back),
+                            tint = SalomatiTextPrimary,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
                 }
+
+                Spacer(Modifier.width(12.dp))
+
                 Text(
                     text = stringResource(R.string.profile_title),
                     color = SalomatiTextPrimary,
-                    fontSize = 20.sp,
+                    fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
+                    letterSpacing = (-0.4).sp
                 )
             }
         }
@@ -119,225 +132,157 @@ fun ProfileScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(20.dp),
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Аватар
-            Box(
-                modifier = Modifier
-                    .size(100.dp)
-                    .background(SalomatiCardAlt, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                if (photoBitmap != null) {
-                    Image(
-                        bitmap = photoBitmap,
-                        contentDescription = null,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(CircleShape),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    Icon(
-                        Icons.Default.Person,
-                        contentDescription = null,
-                        tint = SalomatiGreen,
-                        modifier = Modifier.size(56.dp)
-                    )
-                }
-            }
+            Spacer(Modifier.height(6.dp))
 
-            Spacer(Modifier.height(8.dp))
-
-            TextButton(onClick = { photoPicker.launch("image/*") }) {
-                Text(
-                    text = stringResource(R.string.profile_change_photo),
-                    color = SalomatiGreen,
-                    fontSize = 13.sp
-                )
-            }
-
-            // Имя и роль
-            Text(
-                text = "${user.firstName} ${user.lastName}",
-                color = SalomatiTextPrimary,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
+            ProfileHero(
+                user = user,
+                photoBitmap = photoBitmap,
+                onChangePhoto = { photoPicker.launch("image/*") }
             )
 
-            Spacer(Modifier.height(4.dp))
-
-            // Бейдж роли
-            val (roleTitle, roleColor) = when (user.role) {
-                "doctor" -> stringResource(R.string.role_doctor) to Color(0xFF4FC3F7)
-                "pharmacy" -> stringResource(R.string.role_pharmacy) to Color(0xFF81C784)
-                "admin" -> stringResource(R.string.role_admin) to Color(0xFFFFB74D)
-                else -> stringResource(R.string.role_client) to SalomatiGreen
-            }
-
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(roleColor.copy(alpha = 0.2f))
-                    .padding(horizontal = 12.dp, vertical = 4.dp)
-            ) {
-                Text(
-                    text = roleTitle,
-                    color = roleColor,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-
-            // Статус заявки (для врача или аптеки)
             if (user.status == "pending") {
                 Spacer(Modifier.height(14.dp))
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF332A15)),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("⏳", fontSize = 24.sp)
-                        Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = "Статус: На проверке",
-                                color = Color(0xFFFFCC80),
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "Администратор проверяет документы и лицензии",
-                                color = SalomatiTextSecond,
-                                fontSize = 12.sp
-                            )
-                        }
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(18.dp))
-
-            // Карточка данных
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = SalomatiCard),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ProfileField(label = stringResource(R.string.profile_phone), value = user.phone)
-                    if (user.email.isNotBlank()) {
-                        HorizontalDivider(color = SalomatiDivider)
-                        ProfileField(label = stringResource(R.string.profile_email), value = user.email)
-                    }
-                    if (user.birthDate.isNotBlank()) {
-                        HorizontalDivider(color = SalomatiDivider)
-                        ProfileField(label = stringResource(R.string.profile_birth_date), value = user.birthDate)
-                    }
-                }
+                PendingCard()
             }
 
             Spacer(Modifier.height(16.dp))
 
-            // Меню личного кабинета
+            // ── Контактные данные ────────────────────────────
             Card(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(22.dp),
                 colors = CardDefaults.cardColors(containerColor = SalomatiCard),
+                elevation = CardDefaults.cardElevation(
+                    defaultElevation = if (LocalSalomatiPalette.current.isDark) 0.dp else 1.dp
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column {
+                    InfoRow(
+                        icon = Icons.Rounded.Phone,
+                        label = stringResource(R.string.profile_phone),
+                        value = user.phone
+                    )
+                    if (user.email.isNotBlank()) {
+                        HorizontalDivider(
+                            color = SalomatiDivider,
+                            modifier = Modifier.padding(start = 64.dp)
+                        )
+                        InfoRow(
+                            icon = Icons.Rounded.Mail,
+                            label = stringResource(R.string.profile_email),
+                            value = user.email
+                        )
+                    }
+                    if (user.birthDate.isNotBlank()) {
+                        HorizontalDivider(
+                            color = SalomatiDivider,
+                            modifier = Modifier.padding(start = 64.dp)
+                        )
+                        InfoRow(
+                            icon = Icons.Rounded.Cake,
+                            label = stringResource(R.string.profile_birth_date),
+                            value = user.birthDate
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            // ── Меню разделов ────────────────────────────────
+            Card(
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = SalomatiCard),
+                elevation = CardDefaults.cardElevation(
+                    defaultElevation = if (LocalSalomatiPalette.current.isDark) 0.dp else 1.dp
+                ),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column {
                     if (user.role == "pharmacy" || user.role == "admin") {
-                        ProfileMenuRow(
-                            icon = Icons.Default.Store,
+                        MenuRow(
+                            icon = Icons.Rounded.Store,
                             label = stringResource(R.string.pharmacy_cabinet_title),
-                            badge = null,
                             onClick = onPharmacyCabinetClick
                         )
-                        HorizontalDivider(color = SalomatiDivider, modifier = Modifier.padding(start = 56.dp))
+                        MenuDivider()
                     }
                     if (user.role == "doctor" || user.role == "admin") {
-                        ProfileMenuRow(
-                            icon = Icons.Default.MedicalServices,
+                        MenuRow(
+                            icon = Icons.Rounded.MedicalServices,
                             label = stringResource(R.string.doctor_cabinet_title),
-                            badge = null,
                             onClick = onDoctorCabinetClick
                         )
-                        HorizontalDivider(color = SalomatiDivider, modifier = Modifier.padding(start = 56.dp))
+                        MenuDivider()
                     }
                     if (user.role == "admin") {
-                        ProfileMenuRow(
-                            icon = Icons.Default.AdminPanelSettings,
+                        MenuRow(
+                            icon = Icons.Rounded.AdminPanelSettings,
                             label = stringResource(R.string.admin_cabinet_title),
-                            badge = null,
                             onClick = onAdminCabinetClick
                         )
-                        HorizontalDivider(color = SalomatiDivider, modifier = Modifier.padding(start = 56.dp))
+                        MenuDivider()
                     }
-                    ProfileMenuRow(
-                        icon = Icons.AutoMirrored.Filled.ReceiptLong,
+                    MenuRow(
+                        icon = Icons.AutoMirrored.Rounded.ReceiptLong,
                         label = stringResource(R.string.profile_my_orders),
-                        badge = null,
                         onClick = onOrdersClick
                     )
-                    HorizontalDivider(color = SalomatiDivider, modifier = Modifier.padding(start = 56.dp))
-                    ProfileMenuRow(
-                        icon = Icons.Default.Favorite,
+                    MenuDivider()
+                    MenuRow(
+                        icon = Icons.Rounded.Favorite,
                         label = stringResource(R.string.profile_favorites),
                         badge = if (favoritesCount > 0) favoritesCount.toString() else null,
                         onClick = onFavoritesClick
                     )
-                    HorizontalDivider(color = SalomatiDivider, modifier = Modifier.padding(start = 56.dp))
-                    ProfileMenuRow(
-                        icon = Icons.Default.MedicalServices,
+                    MenuDivider()
+                    MenuRow(
+                        icon = Icons.Rounded.CalendarMonth,
                         label = stringResource(R.string.profile_consultations),
-                        badge = null,
                         onClick = onConsultationsClick
                     )
-                    HorizontalDivider(color = SalomatiDivider, modifier = Modifier.padding(start = 56.dp))
-                    ProfileMenuRow(
-                        icon = Icons.Default.Language,
+                    MenuDivider()
+                    MenuRow(
+                        icon = Icons.Rounded.Language,
                         label = stringResource(R.string.settings_language),
-                        badge = null,
                         onClick = onLanguageClick
                     )
-                    HorizontalDivider(color = SalomatiDivider, modifier = Modifier.padding(start = 56.dp))
-                    ProfileMenuRow(
-                        icon = Icons.Default.ManageAccounts,
+                    MenuDivider()
+                    MenuRow(
+                        icon = Icons.Rounded.ManageAccounts,
                         label = stringResource(R.string.account_settings_title),
-                        badge = null,
                         onClick = onAccountSettingsClick
                     )
                 }
             }
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(18.dp))
 
-            // Кнопка выхода из системы
             Button(
                 onClick = onLogout,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = SalomatiError.copy(alpha = 0.2f))
+                    .height(52.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = SalomatiError.copy(alpha = 0.12f)
+                )
             ) {
                 Icon(
-                    Icons.AutoMirrored.Filled.Logout,
+                    Icons.AutoMirrored.Rounded.Logout,
                     contentDescription = null,
                     tint = SalomatiError,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(19.dp)
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.profile_logout),
                     color = SalomatiError,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     fontSize = 15.sp
                 )
             }
@@ -345,43 +290,278 @@ fun ProfileScreen(
     }
 }
 
+// ─── Hero-карточка профиля ────────────────────────────────────
+
 @Composable
-private fun ProfileField(label: String, value: String) {
-    Column {
-        Text(text = label, color = SalomatiTextSecond, fontSize = 11.sp)
-        Spacer(Modifier.height(2.dp))
-        Text(text = value, color = SalomatiTextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+private fun ProfileHero(
+    user: User,
+    photoBitmap: androidx.compose.ui.graphics.ImageBitmap?,
+    onChangePhoto: () -> Unit
+) {
+    val roleTitle = when (user.role) {
+        "doctor" -> stringResource(R.string.role_doctor)
+        "pharmacy" -> stringResource(R.string.role_pharmacy)
+        "admin" -> stringResource(R.string.role_admin)
+        else -> stringResource(R.string.role_client)
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(SalomatiGreenDark, SalomatiGreen)
+                )
+            )
+            .padding(horizontal = 20.dp, vertical = 22.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(190.dp)
+                .background(Color.White.copy(alpha = 0.08f), CircleShape)
+                .align(Alignment.TopEnd)
+                .offset(x = 70.dp, y = (-80).dp)
+        )
+
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(modifier = Modifier.size(104.dp)) {
+                Box(
+                    modifier = Modifier
+                        .size(96.dp)
+                        .background(Color.White.copy(alpha = 0.18f), CircleShape)
+                        .align(Alignment.Center),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (photoBitmap != null) {
+                        Image(
+                            bitmap = photoBitmap,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(96.dp)
+                                .clip(CircleShape),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Icon(
+                            Icons.Rounded.Person,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(52.dp)
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .align(Alignment.BottomEnd)
+                        .clip(CircleShape)
+                        .background(Color.White)
+                        .clickable { onChangePhoto() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Rounded.PhotoCamera,
+                        contentDescription = null,
+                        tint = SalomatiGreenDark,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            Text(
+                text = "${user.firstName} ${user.lastName}".trim(),
+                color = Color.White,
+                fontSize = 21.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.3).sp
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = Color.White.copy(alpha = 0.20f)
+            ) {
+                Text(
+                    text = roleTitle,
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                )
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = Color.White.copy(alpha = 0.16f),
+                onClick = onChangePhoto
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Rounded.PhotoCamera,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.profile_change_photo),
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+        }
+    }
+}
+
+// ─── Статус на проверке ───────────────────────────────────────
+
+@Composable
+private fun PendingCard() {
+    val amber = Color(0xFFF59E0B)
+
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = amber.copy(alpha = 0.12f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .background(amber.copy(alpha = 0.18f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Rounded.Schedule,
+                    contentDescription = null,
+                    tint = amber,
+                    modifier = Modifier.size(21.dp)
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(
+                    text = stringResource(R.string.admin_status_pending),
+                    color = SalomatiTextPrimary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "Администратор проверяет документы и лицензии",
+                    color = SalomatiTextSecond,
+                    fontSize = 12.sp
+                )
+            }
+        }
+    }
+}
+
+// ─── Строки данных ────────────────────────────────────────────
+
+@Composable
+private fun InfoRow(icon: ImageVector, label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .background(SalomatiCardAlt, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = SalomatiGreen, modifier = Modifier.size(18.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(text = label, color = SalomatiTextSecond, fontSize = 11.sp)
+            Spacer(Modifier.height(1.dp))
+            Text(
+                text = value,
+                color = SalomatiTextPrimary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
     }
 }
 
 @Composable
-private fun ProfileMenuRow(
+private fun MenuRow(
     icon: ImageVector,
     label: String,
-    badge: String?,
+    badge: String? = null,
     onClick: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() }
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = SalomatiGreen, modifier = Modifier.size(22.dp))
-        Spacer(Modifier.width(16.dp))
-        Text(text = label, color = SalomatiTextPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .background(SalomatiCardAlt, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = SalomatiGreen, modifier = Modifier.size(18.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = label,
+            color = SalomatiTextPrimary,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.weight(1f)
+        )
         if (badge != null) {
             Box(
                 modifier = Modifier
-                    .clip(CircleShape)
-                    .background(SalomatiGreenDark)
+                    .clip(RoundedCornerShape(50))
+                    .background(SalomatiGreen.copy(alpha = 0.14f))
                     .padding(horizontal = 8.dp, vertical = 2.dp)
             ) {
-                Text(text = badge, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(text = badge, color = SalomatiGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(6.dp))
         }
-        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = SalomatiTextSecond, modifier = Modifier.size(18.dp))
+        Icon(
+            Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = SalomatiTextSecond,
+            modifier = Modifier.size(18.dp)
+        )
     }
+}
+
+@Composable
+private fun MenuDivider() {
+    HorizontalDivider(
+        color = SalomatiDivider,
+        modifier = Modifier.padding(start = 64.dp)
+    )
 }

@@ -121,6 +121,10 @@
     <string name="err_phone_exists">Этот номер уже зарегистрирован</string>
     <string name="err_wrong_credentials">Неверный номер телефона или пароль</string>
     <string name="err_create_account">Не удалось создать аккаунт. Проверьте данные.</string>
+    <string name="err_name_invalid">Имя и фамилия должны содержать только буквы (не менее 2 букв, без цифр и лишних символов)</string>
+    <string name="err_pharmacy_name_invalid">Название аптеки должно содержать не менее 3 букв</string>
+    <string name="err_email_invalid">Введите корректный адрес электронной почты</string>
+    <string name="err_fields_invalid">Проверьте правильность заполнения полей</string>
 
     <!-- Профиль -->
     <string name="profile_title">Личный кабинет</string>
@@ -141,6 +145,7 @@
     <string name="status_pending">Ожидает подтверждения</string>
     <string name="status_confirmed">Подтверждён</string>
     <string name="status_assembling">Собирается</string>
+    <string name="status_ready">Готов к выдаче</string>
     <string name="status_courier">Передан курьеру</string>
     <string name="status_delivered">Доставлен</string>
     <string name="status_cancelled">Отменён</string>
@@ -242,7 +247,9 @@
     <string name="pharmacy_cabinet_title">Кабинет аптеки</string>
     <string name="pharmacy_tab_orders">Заказы клиентов</string>
     <string name="pharmacy_tab_inventory">Ассортимент и цены</string>
+    <string name="pharmacy_tab_history">История заказов</string>
     <string name="pharmacy_tab_info">Данные аптеки</string>
+    <string name="pharmacy_tab_profile">Профиль аптеки</string>
     <string name="pharmacy_btn_add_product">Добавить товар</string>
     <string name="pharmacy_edit_product">Редактирование товара</string>
     <string name="pharmacy_delete_product">Удалить товар</string>
@@ -251,6 +258,7 @@
     <string name="pharmacy_product_desc_ru">Описание (русский)</string>
     <string name="pharmacy_product_desc_tj">Описание (тоҷикӣ)</string>
     <string name="pharmacy_product_price">Цена (сомони)</string>
+    <string name="pharmacy_product_stock">Остатки (шт.)</string>
     <string name="pharmacy_product_category">Категория</string>
     <string name="pharmacy_order_change_status">Изменить статус</string>
     <string name="pharmacy_save_success">Данные успешно сохранены</string>
@@ -258,6 +266,8 @@
     <!-- Кабинет врача -->
     <string name="doctor_cabinet_title">Кабинет врача</string>
     <string name="doctor_tab_appointments">Записи пациентов</string>
+    <string name="doctor_tab_patients">Пациенты</string>
+    <string name="doctor_tab_schedule">Расписание</string>
     <string name="doctor_tab_profile">Анкета и приём</string>
     <string name="doctor_appointment_status_confirmed">Подтверждена</string>
     <string name="doctor_appointment_status_completed">Приём завершён</string>
@@ -336,17 +346,27 @@
     <string name="admin_change_role">Роль</string>
     <string name="admin_doctors_subtab">Врачи</string>
     <string name="admin_pharmacies_subtab">Аптеки</string>
-    <string name="admin_approve">Одобрить</string>
+    <string name="admin_approve">Подтвердить</string>
     <string name="admin_reject">Отклонить</string>
     <string name="admin_status_approved">Одобрено</string>
     <string name="admin_status_pending">На проверке</string>
     <string name="admin_status_rejected">Отклонено</string>
     <string name="admin_no_items">Список пуст</string>
+    <string name="admin_delete_client">Удалить клиента</string>
+    <string name="admin_delete_client_title">Удаление клиента</string>
+    <string name="admin_delete_client_confirm">Удалить клиента %1$s? Его заказы, записи и сообщения будут удалены без возможности восстановления.</string>
+    <string name="admin_delete_client_success">Клиент удалён</string>
+    <string name="admin_delete_client_failed">Не удалось удалить клиента. Проверьте интернет и повторите.</string>
+    <string name="admin_delete_server_not_updated">Сервер ещё не обновлён. Выполните Manual Deploy на Render и повторите удаление.</string>
+    <string name="err_account_removed">Ваш аккаунт удалён администратором. Вы можете зарегистрироваться заново.</string>
+    <string name="admin_delete">Удалить</string>
 
     <!-- Этап 13: Раздел Ещё и О приложении -->
     <string name="more_section_services">Сервисы</string>
     <string name="more_section_personal">Личное</string>
     <string name="more_section_other">Прочее</string>
+    <string name="more_section_cabinets">Кабинеты</string>
+    <string name="more_subtitle">Все разделы и настройки</string>
     <string name="more_login_title">Войдите в аккаунт</string>
     <string name="more_login_subtitle">Для заказов, избранного и истории</string>
     <string name="more_my_profile">Мой профиль</string>
@@ -365,4 +385,77 @@
     <string name="admin_server_test">Проверить</string>
     <string name="admin_server_ok">Соединение успешно!</string>
     <string name="admin_server_fail">Нет ответа от сервера / Telegram</string>
+
+    <!-- Тема оформления и обновлённый главный экран -->
+    <string name="home_greeting">Здравствуйте 👋</string>
+    <string name="home_greeting_subtitle">Заботьтесь о здоровье каждый день</string>
+    <string name="category_pharmacies_short">Аптеки</string>
+    <string name="more_theme">Тема оформления</string>
+    <string name="theme_dialog_title">Выберите тему</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="theme_system">Как в системе</string>
+    <string name="more_ui_size">Удобный размер</string>
+    <string name="ui_size_dialog_title">Размер интерфейса</string>
+    <string name="ui_size_standard">Стандартный</string>
+    <string name="ui_size_comfortable">Удобный</string>
+    <string name="ui_size_large">Крупный</string>
+    <string name="ui_size_standard_desc">Обычный размер элементов</string>
+    <string name="ui_size_comfortable_desc">Чуть крупнее — удобнее читать</string>
+    <string name="ui_size_large_desc">Крупные элементы для максимального комфорта</string>
+    <string name="catalog_found">Найдено: %1$d</string>
+    <string name="catalog_sort_label">Сортировка</string>
+    <string name="medicine_best_price">Лучшая цена</string>
+    <string name="cart_items_count">Товаров: %1$d</string>
+    <string name="checkout_goods">Товары</string>
+    <!-- SALOMATI AI: Первая помощь -->
+    <string name="more_section_emergency">Экстренная помощь</string>
+    <string name="more_first_aid">SALOMATI AI · Первая помощь</string>
+    <string name="first_aid_title">Первая помощь</string>
+    <string name="first_aid_subtitle">Помощник SALOMATI AI</string>
+    <string name="first_aid_ai_badge">SALOMATI AI</string>
+    <string name="first_aid_hero_title">Помощник по первой помощи</string>
+    <string name="first_aid_hero_desc">Опишите ситуацию своими словами — AI задаст вопросы и даст понятную пошаговую инструкцию.</string>
+    <string name="first_aid_offline">Работает без интернета</string>
+    <string name="first_aid_input_label">Что случилось с человеком?</string>
+    <string name="first_aid_input_hint">Например: человек подавился и не может дышать</string>
+    <string name="first_aid_get_instruction">Получить инструкцию</string>
+    <string name="first_aid_not_recognized">Не удалось распознать ситуацию. Выберите случай ниже или позвоните 103.</string>
+    <string name="first_aid_choose">Быстрый выбор</string>
+    <string name="first_aid_emergency">Экстренный вызов скорой</string>
+    <string name="first_aid_emergency_desc">Номер скорой помощи в Таджикистане с мобильного телефона.</string>
+    <string name="first_aid_call_103">Вызвать 103</string>
+    <string name="first_aid_disclaimer">Это базовые инструкции первой помощи, а не замена врачу. При угрозе жизни немедленно звоните 103.</string>
+    <string name="first_aid_question">Уточняющий вопрос</string>
+    <string name="first_aid_yes">Да</string>
+    <string name="first_aid_no">Нет</string>
+    <string name="first_aid_danger_title">Нужна скорая помощь</string>
+    <string name="first_aid_safe_title">Следуйте шагам</string>
+    <string name="first_aid_safe_desc">Если состояние ухудшится — немедленно звоните 103.</string>
+    <string name="first_aid_steps">Пошаговая инструкция</string>
+    <string name="first_aid_speak_all">Озвучить инструкцию</string>
+    <string name="first_aid_speak_steps">Озвучить шаги</string>
+    <string name="first_aid_speak">Озвучить</string>
+    <string name="first_aid_stop">Остановить</string>
+    <string name="first_aid_back_to_list">Все случаи</string>
+    <string name="first_aid_tts_unavailable">Не удалось воспроизвести озвучку. Проверьте интернет и попробуйте снова.</string>
+    <string name="first_aid_tts_retry">Повторить</string>
+    <string name="first_aid_tts_online">Онлайн-озвучка</string>
+    <string name="first_aid_tts_ready">Озвучка готова</string>
+    <string name="first_aid_voice">Голосовое сопровождение</string>
+    <string name="first_aid_voice_language">Язык озвучки</string>
+    <string name="first_aid_voice_auto">Авто</string>
+    <string name="first_aid_voice_russian">Русский</string>
+    <string name="first_aid_ai_online">Онлайн AI</string>
+    <string name="first_aid_offline_result">Офлайн-инструкция</string>
+    <string name="first_aid_searching">Ищем...</string>
+    <string name="first_aid_ai_fallback">AI недоступен — показана офлайн-инструкция</string>
+    <string name="first_aid_step">Шаг %1$d</string>
+    <string name="first_aid_categories_title">Что случилось?</string>
+    <string name="widget_first_aid_title">SALOMATI AI</string>
+    <string name="widget_first_aid_subtitle">Первая помощь</string>
+    <string name="widget_first_aid_desc">Нужна помощь? Опишите ситуацию — получите инструкции.</string>
+    <string name="widget_first_aid_open">Открыть первую помощь</string>
+    <string name="widget_first_aid_call_103">103 — скорая</string>
+    <string name="widget_first_aid_description">Быстрый доступ к первой помощи SALOMATI AI и вызову 103</string>
 </resources>

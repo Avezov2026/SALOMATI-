@@ -7,8 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,7 +24,7 @@ import com.sakhovat.pharmacy.data.User
 import com.sakhovat.pharmacy.ui.theme.*
 
 /**
- * Экран настроек аккаунта: редактирование личных данных и смена пароля.
+ * Экран настроек аккаунта: личные данные и смена пароля.
  */
 @Composable
 fun AccountSettingsScreen(
@@ -47,212 +46,290 @@ fun AccountSettingsScreen(
     var passwordSavedNotice by remember { mutableStateOf(false) }
     var passwordError by remember { mutableStateOf("") }
 
-    Scaffold(
-        containerColor = SalomatiBg,
-        topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(SalomatiSurface)
-                    .padding(horizontal = 12.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBackClick) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.btn_back),
-                        tint = SalomatiTextPrimary
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.account_settings_title),
-                    color = SalomatiTextPrimary,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-    ) { padding ->
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(SalomatiBg)
+    ) {
+        CabinetTopBar(
+            title = stringResource(R.string.account_settings_title),
+            subtitle = user.phone,
+            onBackClick = onBackClick
+        )
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Личные данные
-            Text(
-                text = "Личные данные",
-                color = SalomatiGreen,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold
-            )
+            SettingsSectionLabel("Личные данные")
 
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = SalomatiCard)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+            SettingsCard {
+                CabinetField(
+                    label = stringResource(R.string.auth_first_name),
+                    value = firstName,
+                    onValueChange = { firstName = it },
+                    icon = Icons.Rounded.Person
+                )
+                CabinetField(
+                    label = stringResource(R.string.auth_last_name),
+                    value = lastName,
+                    onValueChange = { lastName = it },
+                    icon = Icons.Rounded.Badge
+                )
+                CabinetField(
+                    label = stringResource(R.string.auth_email),
+                    value = email,
+                    onValueChange = { email = it },
+                    icon = Icons.Rounded.Email,
+                    keyboardType = KeyboardType.Email
+                )
+                CabinetField(
+                    label = stringResource(R.string.auth_birth_date),
+                    value = birthDate,
+                    onValueChange = { birthDate = it },
+                    icon = Icons.Rounded.CalendarMonth
+                )
+
+                if (profileSavedNotice) {
+                    SuccessBanner(text = stringResource(R.string.account_settings_saved))
+                }
+
+                Button(
+                    onClick = {
+                        onSaveProfile(firstName, lastName, email, birthDate)
+                        profileSavedNotice = true
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = SalomatiGreen),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
                 ) {
-                    OutlinedTextField(
-                        value = firstName,
-                        onValueChange = { firstName = it },
-                        label = { Text(stringResource(R.string.auth_first_name)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp)
+                    Icon(
+                        Icons.Rounded.Save,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
                     )
-
-                    OutlinedTextField(
-                        value = lastName,
-                        onValueChange = { lastName = it },
-                        label = { Text(stringResource(R.string.auth_last_name)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        stringResource(R.string.btn_save),
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp
                     )
-
-                    OutlinedTextField(
-                        value = email,
-                        onValueChange = { email = it },
-                        label = { Text(stringResource(R.string.auth_email)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
-                    )
-
-                    OutlinedTextField(
-                        value = birthDate,
-                        onValueChange = { birthDate = it },
-                        label = { Text(stringResource(R.string.auth_birth_date)) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp)
-                    )
-
-                    if (profileSavedNotice) {
-                        Text(
-                            text = "✓ " + stringResource(R.string.account_settings_saved),
-                            color = SalomatiGreen,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-
-                    Button(
-                        onClick = {
-                            onSaveProfile(firstName, lastName, email, birthDate)
-                            profileSavedNotice = true
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = SalomatiGreen),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(stringResource(R.string.btn_save), color = Color.White, fontWeight = FontWeight.Bold)
-                    }
                 }
             }
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(6.dp))
 
-            // Смена пароля
-            Text(
-                text = stringResource(R.string.account_change_password),
-                color = SalomatiGreen,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold
-            )
+            SettingsSectionLabel(stringResource(R.string.account_change_password))
 
-            Card(
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = SalomatiCard)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    OutlinedTextField(
-                        value = oldPassword,
-                        onValueChange = { oldPassword = it },
-                        label = { Text(stringResource(R.string.account_old_password)) },
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
-                    )
+            SettingsCard {
+                SettingsPasswordField(
+                    value = oldPassword,
+                    onValueChange = { oldPassword = it },
+                    label = stringResource(R.string.account_old_password)
+                )
+                SettingsPasswordField(
+                    value = newPassword,
+                    onValueChange = { newPassword = it },
+                    label = stringResource(R.string.account_new_password)
+                )
+                SettingsPasswordField(
+                    value = confirmPassword,
+                    onValueChange = { confirmPassword = it },
+                    label = stringResource(R.string.auth_confirm_password)
+                )
 
-                    OutlinedTextField(
-                        value = newPassword,
-                        onValueChange = { newPassword = it },
-                        label = { Text(stringResource(R.string.account_new_password)) },
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
-                    )
-
-                    OutlinedTextField(
-                        value = confirmPassword,
-                        onValueChange = { confirmPassword = it },
-                        label = { Text(stringResource(R.string.auth_confirm_password)) },
-                        visualTransformation = PasswordVisualTransformation(),
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
-                    )
-
-                    if (passwordError.isNotEmpty()) {
-                        val errMsg = when (passwordError) {
-                            "err_old_password_wrong" -> stringResource(R.string.err_old_password_wrong)
-                            "err_password_short" -> stringResource(R.string.err_password_short)
-                            "err_passwords_mismatch" -> stringResource(R.string.err_passwords_mismatch)
-                            else -> stringResource(R.string.error_generic)
-                        }
-                        Text(text = errMsg, color = SalomatiError, fontSize = 13.sp)
+                if (passwordError.isNotEmpty()) {
+                    val errMsg = when (passwordError) {
+                        "err_old_password_wrong" -> stringResource(R.string.err_old_password_wrong)
+                        "err_password_short" -> stringResource(R.string.err_password_short)
+                        "err_passwords_mismatch" -> stringResource(R.string.err_passwords_mismatch)
+                        else -> stringResource(R.string.error_generic)
                     }
+                    ErrorBanner(text = errMsg)
+                }
 
-                    if (passwordSavedNotice) {
-                        Text(
-                            text = "✓ Пароль успешно изменён!",
-                            color = SalomatiGreen,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold
+                if (passwordSavedNotice) {
+                    SuccessBanner(text = "Пароль успешно изменён")
+                }
+
+                Button(
+                    onClick = {
+                        passwordError = ""
+                        passwordSavedNotice = false
+                        onChangePassword(
+                            oldPassword,
+                            newPassword,
+                            confirmPassword,
+                            { err -> passwordError = err },
+                            {
+                                passwordSavedNotice = true
+                                oldPassword = ""
+                                newPassword = ""
+                                confirmPassword = ""
+                            }
                         )
-                    }
-
-                    Button(
-                        onClick = {
-                            passwordError = ""
-                            passwordSavedNotice = false
-                            onChangePassword(
-                                oldPassword,
-                                newPassword,
-                                confirmPassword,
-                                { err -> passwordError = err },
-                                {
-                                    passwordSavedNotice = true
-                                    oldPassword = ""
-                                    newPassword = ""
-                                    confirmPassword = ""
-                                }
-                            )
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = SalomatiGreen),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(stringResource(R.string.account_change_password), color = Color.White, fontWeight = FontWeight.Bold)
-                    }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = SalomatiGreen),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp)
+                ) {
+                    Icon(
+                        Icons.Rounded.LockReset,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        stringResource(R.string.account_change_password),
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp
+                    )
                 }
             }
+        }
+    }
+}
+
+// ─── Вспомогательные компоненты ───────────────────────────────
+
+@Composable
+private fun SettingsSectionLabel(text: String) {
+    Text(
+        text = text,
+        color = SalomatiTextSecond,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 0.5.sp,
+        modifier = Modifier.padding(start = 4.dp, top = 6.dp)
+    )
+}
+
+@Composable
+private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+    Card(
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = SalomatiCard),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = if (LocalSalomatiPalette.current.isDark) 0.dp else 1.dp
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = content
+        )
+    }
+}
+
+@Composable
+private fun SettingsPasswordField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String
+) {
+    Column {
+        Text(
+            text = label,
+            color = SalomatiTextSecond,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium
+        )
+        Spacer(Modifier.height(6.dp))
+        TextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.fillMaxWidth(),
+            leadingIcon = {
+                Icon(
+                    Icons.Rounded.Lock,
+                    contentDescription = null,
+                    tint = SalomatiGreen,
+                    modifier = Modifier.size(18.dp)
+                )
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(14.dp),
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            textStyle = LocalTextStyle.current.copy(color = SalomatiTextPrimary, fontSize = 14.sp),
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = SalomatiCardAlt,
+                unfocusedContainerColor = SalomatiCardAlt,
+                disabledContainerColor = SalomatiCardAlt,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent,
+                cursorColor = SalomatiGreen
+            )
+        )
+    }
+}
+
+@Composable
+private fun SuccessBanner(text: String) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = SalomatiGreen.copy(alpha = 0.14f),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Rounded.CheckCircle,
+                contentDescription = null,
+                tint = SalomatiGreen,
+                modifier = Modifier.size(17.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = text,
+                color = SalomatiGreen,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
+    }
+}
+
+@Composable
+private fun ErrorBanner(text: String) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = SalomatiError.copy(alpha = 0.12f),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Rounded.ErrorOutline,
+                contentDescription = null,
+                tint = SalomatiError,
+                modifier = Modifier.size(17.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = text,
+                color = SalomatiError,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium
+            )
         }
     }
 }

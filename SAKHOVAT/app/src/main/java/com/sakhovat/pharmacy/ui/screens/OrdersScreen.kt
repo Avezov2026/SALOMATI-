@@ -4,15 +4,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -26,8 +26,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Экран истории заказов клиента.
- * Отображает список заказов, статус сборки и доставки, адрес, аптеку и сумму.
+ * Экран истории заказов клиента в современном оформлении.
  */
 @Composable
 fun OrdersScreen(
@@ -38,97 +37,92 @@ fun OrdersScreen(
     val somoniStr = stringResource(R.string.catalog_somoni)
     val dateFormat = SimpleDateFormat("dd.MM.yyyy, HH:mm", Locale.getDefault())
 
-    Scaffold(
-        containerColor = SalomatiBg,
-        topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(SalomatiSurface)
-                    .padding(horizontal = 12.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBackClick) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = stringResource(R.string.btn_back),
-                        tint = SalomatiTextPrimary
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.more_orders),
-                    color = SalomatiTextPrimary,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-    ) { padding ->
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(SalomatiBg)
+    ) {
+        CabinetTopBar(
+            title = stringResource(R.string.more_orders),
+            subtitle = "История покупок",
+            onBackClick = onBackClick
+        )
+
         if (orders.isEmpty()) {
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding)
                     .padding(32.dp),
-                contentAlignment = Alignment.Center
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("📦", fontSize = 48.sp)
-                    Spacer(Modifier.height(14.dp))
+                Box(
+                    modifier = Modifier
+                        .size(100.dp)
+                        .background(SalomatiCardAlt, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.AutoMirrored.Rounded.ReceiptLong,
+                        contentDescription = null,
+                        tint = SalomatiGreen,
+                        modifier = Modifier.size(44.dp)
+                    )
+                }
+                Spacer(Modifier.height(18.dp))
+                Text(
+                    text = stringResource(R.string.orders_empty),
+                    color = SalomatiTextPrimary,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "Оформляйте заказы на лекарства с доставкой или самовывозом из аптек",
+                    color = SalomatiTextSecond,
+                    fontSize = 13.sp,
+                    lineHeight = 19.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+                Spacer(Modifier.height(22.dp))
+                Button(
+                    onClick = onCatalogClick,
+                    colors = ButtonDefaults.buttonColors(containerColor = SalomatiGreen),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.height(48.dp)
+                ) {
+                    Icon(
+                        Icons.Rounded.Storefront,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
                     Text(
-                        text = stringResource(R.string.orders_empty),
-                        color = SalomatiTextPrimary,
-                        fontSize = 18.sp,
+                        text = stringResource(R.string.orders_start_shopping),
+                        color = Color.White,
                         fontWeight = FontWeight.Bold
                     )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = "Оформляйте заказы на лекарства с доставкой или самовывозом из аптек",
-                        color = SalomatiTextSecond,
-                        fontSize = 13.sp,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                    )
-                    Spacer(Modifier.height(20.dp))
-                    Button(
-                        onClick = onCatalogClick,
-                        colors = ButtonDefaults.buttonColors(containerColor = SalomatiGreen),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.orders_start_shopping),
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
                 }
             }
         } else {
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(orders) { order ->
-                    val (statusLabel, statusColor) = when (order.status) {
-                        "delivered" -> stringResource(R.string.status_delivered) to Color(0xFF4CAF50)
-                        "courier" -> stringResource(R.string.status_courier) to Color(0xFFFF9800)
-                        "assembling" -> stringResource(R.string.status_assembling) to Color(0xFF29B6F6)
-                        "confirmed" -> stringResource(R.string.status_confirmed) to Color(0xFF26A69A)
-                        "cancelled" -> stringResource(R.string.status_cancelled) to SalomatiError
-                        else -> stringResource(R.string.status_new) to Color(0xFFFFCA28)
-                    }
-
+                    val statusColor = orderStatusColor(order.status)
                     val dateText = dateFormat.format(Date(order.createdAt))
 
                     Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = SalomatiCard)
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = SalomatiCard),
+                        elevation = CardDefaults.cardElevation(
+                            defaultElevation = if (LocalSalomatiPalette.current.isDark) 0.dp else 1.dp
+                        )
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
-                            // Номер заказа и статус
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -140,35 +134,34 @@ fun OrdersScreen(
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold
                                 )
-
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(statusColor.copy(alpha = 0.2f))
-                                        .padding(horizontal = 10.dp, vertical = 4.dp)
-                                ) {
-                                    Text(
-                                        text = statusLabel,
-                                        color = statusColor,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
+                                StatusPill(
+                                    text = orderStatusLabel(order.status),
+                                    color = statusColor
+                                )
                             }
 
                             Spacer(Modifier.height(6.dp))
 
-                            Text(
-                                text = dateText,
-                                color = SalomatiTextSecond,
-                                fontSize = 12.sp
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    Icons.Rounded.Schedule,
+                                    contentDescription = null,
+                                    tint = SalomatiTextSecond,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(Modifier.width(5.dp))
+                                Text(
+                                    text = dateText,
+                                    color = SalomatiTextSecond,
+                                    fontSize = 12.sp
+                                )
+                            }
+
+                            HorizontalDivider(
+                                color = SalomatiDivider,
+                                modifier = Modifier.padding(vertical = 12.dp)
                             )
 
-                            Spacer(Modifier.height(10.dp))
-                            HorizontalDivider(color = SalomatiDivider)
-                            Spacer(Modifier.height(10.dp))
-
-                            // Товары
                             Text(
                                 text = order.itemsSummary,
                                 color = SalomatiTextPrimary,
@@ -176,37 +169,61 @@ fun OrdersScreen(
                                 lineHeight = 19.sp
                             )
 
-                            Spacer(Modifier.height(8.dp))
+                            Spacer(Modifier.height(10.dp))
 
-                            // Аптека
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.LocalPharmacy, null, tint = SalomatiGreen, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .size(26.dp)
+                                        .background(SalomatiCardAlt, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.LocalPharmacy,
+                                        contentDescription = null,
+                                        tint = SalomatiGreen,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                                Spacer(Modifier.width(8.dp))
                                 Text(
                                     text = order.pharmacyName,
                                     color = SalomatiTextSecond,
-                                    fontSize = 12.sp
+                                    fontSize = 12.sp,
+                                    maxLines = 1
                                 )
                             }
 
-                            Spacer(Modifier.height(4.dp))
+                            Spacer(Modifier.height(6.dp))
 
-                            // Адрес доставки
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.LocationOn, null, tint = SalomatiTextSecond, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(6.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .size(26.dp)
+                                        .background(SalomatiCardAlt, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.LocationOn,
+                                        contentDescription = null,
+                                        tint = SalomatiTextSecond,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                                Spacer(Modifier.width(8.dp))
                                 Text(
                                     text = order.deliveryAddress,
                                     color = SalomatiTextSecond,
-                                    fontSize = 12.sp
+                                    fontSize = 12.sp,
+                                    lineHeight = 17.sp
                                 )
                             }
 
-                            Spacer(Modifier.height(12.dp))
-                            HorizontalDivider(color = SalomatiDivider)
-                            Spacer(Modifier.height(10.dp))
+                            HorizontalDivider(
+                                color = SalomatiDivider,
+                                modifier = Modifier.padding(vertical = 12.dp)
+                            )
 
-                            // Итого
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -230,4 +247,25 @@ fun OrdersScreen(
             }
         }
     }
+}
+
+private fun orderStatusColor(status: String): Color = when (status) {
+    "delivered", "completed" -> Color(0xFF16A34A)
+    "courier", "delivering" -> Color(0xFFF59E0B)
+    "assembling" -> Color(0xFF0EA5E9)
+    "ready" -> Color(0xFF16A34A)
+    "confirmed" -> Color(0xFF14B8A6)
+    "cancelled" -> Color(0xFFEF4444)
+    else -> Color(0xFFEAB308)
+}
+
+@Composable
+private fun orderStatusLabel(status: String): String = when (status) {
+    "delivered", "completed" -> stringResource(R.string.status_delivered)
+    "courier", "delivering" -> stringResource(R.string.status_courier)
+    "assembling" -> stringResource(R.string.status_assembling)
+    "ready" -> stringResource(R.string.status_ready)
+    "confirmed" -> stringResource(R.string.status_confirmed)
+    "cancelled" -> stringResource(R.string.status_cancelled)
+    else -> stringResource(R.string.status_new)
 }

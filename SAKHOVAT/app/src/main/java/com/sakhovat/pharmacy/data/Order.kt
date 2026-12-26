@@ -14,5 +14,7 @@ data class Order(
     val deliveryType: String = "delivery",
     val status: String = "new",
     val createdAt: Long = System.currentTimeMillis(),
-    val pharmacyName: String = "Аптека SAKHOVAT №1"
+    val pharmacyName: String = "Аптека SAKHOVAT №1",
+    /** ID заказа на сервере (0 — заказ ещё не синхронизирован). */
+    val serverId: Int = 0
 )

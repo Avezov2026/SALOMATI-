@@ -121,6 +121,10 @@
     <string name="err_phone_exists">This number is already registered</string>
     <string name="err_wrong_credentials">Wrong phone number or password</string>
     <string name="err_create_account">Could not create account. Please check your data.</string>
+    <string name="err_name_invalid">First and last name must contain only letters (at least 2 letters, no digits or extra symbols)</string>
+    <string name="err_pharmacy_name_invalid">Pharmacy name must contain at least 3 letters</string>
+    <string name="err_email_invalid">Enter a valid email address</string>
+    <string name="err_fields_invalid">Please check that the fields are filled in correctly</string>
 
     <!-- Profile -->
     <string name="profile_title">My Profile</string>
@@ -141,6 +145,7 @@
     <string name="status_pending">Pending Confirmation</string>
     <string name="status_confirmed">Confirmed</string>
     <string name="status_assembling">Being Assembled</string>
+    <string name="status_ready">Ready for pickup</string>
     <string name="status_courier">Handed to Courier</string>
     <string name="status_delivered">Delivered</string>
     <string name="status_cancelled">Cancelled</string>
@@ -242,7 +247,9 @@
     <string name="pharmacy_cabinet_title">Pharmacy Cabinet</string>
     <string name="pharmacy_tab_orders">Customer Orders</string>
     <string name="pharmacy_tab_inventory">Products &amp; Prices</string>
+    <string name="pharmacy_tab_history">Order History</string>
     <string name="pharmacy_tab_info">Pharmacy Info</string>
+    <string name="pharmacy_tab_profile">Pharmacy Profile</string>
     <string name="pharmacy_btn_add_product">Add Product</string>
     <string name="pharmacy_edit_product">Edit Product</string>
     <string name="pharmacy_delete_product">Delete Product</string>
@@ -251,6 +258,7 @@
     <string name="pharmacy_product_desc_ru">Description (Russian)</string>
     <string name="pharmacy_product_desc_tj">Description (Tajik)</string>
     <string name="pharmacy_product_price">Price (Somoni)</string>
+    <string name="pharmacy_product_stock">Stock (pcs)</string>
     <string name="pharmacy_product_category">Category</string>
     <string name="pharmacy_order_change_status">Change Status</string>
     <string name="pharmacy_save_success">Saved successfully</string>
@@ -258,6 +266,8 @@
     <!-- Doctor Cabinet -->
     <string name="doctor_cabinet_title">Doctor Cabinet</string>
     <string name="doctor_tab_appointments">Patient Appointments</string>
+    <string name="doctor_tab_patients">Patients</string>
+    <string name="doctor_tab_schedule">Schedule</string>
     <string name="doctor_tab_profile">Profile &amp; Clinic</string>
     <string name="doctor_appointment_status_confirmed">Confirmed</string>
     <string name="doctor_appointment_status_completed">Completed</string>
@@ -336,17 +346,27 @@
     <string name="admin_change_role">Role</string>
     <string name="admin_doctors_subtab">Doctors</string>
     <string name="admin_pharmacies_subtab">Pharmacies</string>
-    <string name="admin_approve">Approve</string>
+    <string name="admin_approve">Confirm</string>
     <string name="admin_reject">Reject</string>
     <string name="admin_status_approved">Approved</string>
     <string name="admin_status_pending">Pending</string>
     <string name="admin_status_rejected">Rejected</string>
     <string name="admin_no_items">List is empty</string>
+    <string name="admin_delete_client">Delete client</string>
+    <string name="admin_delete_client_title">Delete client</string>
+    <string name="admin_delete_client_confirm">Delete client %1$s? Their orders, appointments and messages will be permanently removed.</string>
+    <string name="admin_delete_client_success">Client deleted</string>
+    <string name="admin_delete_client_failed">Could not delete the client. Check your internet and try again.</string>
+    <string name="admin_delete_server_not_updated">The server is not updated yet. Run Manual Deploy on Render and try deleting again.</string>
+    <string name="err_account_removed">Your account was deleted by the administrator. You can register again.</string>
+    <string name="admin_delete">Delete</string>
 
     <!-- Stage 13: More & About -->
     <string name="more_section_services">Services</string>
     <string name="more_section_personal">Personal</string>
     <string name="more_section_other">Other</string>
+    <string name="more_section_cabinets">Cabinets</string>
+    <string name="more_subtitle">All sections and settings</string>
     <string name="more_login_title">Sign in to your account</string>
     <string name="more_login_subtitle">For orders, favorites and history</string>
     <string name="more_my_profile">My Profile</string>
@@ -365,4 +385,77 @@
     <string name="admin_server_test">Test</string>
     <string name="admin_server_ok">Connection successful!</string>
     <string name="admin_server_fail">No response from server / Telegram</string>
+
+    <!-- Appearance & refreshed home screen -->
+    <string name="home_greeting">Hello 👋</string>
+    <string name="home_greeting_subtitle">Take care of your health every day</string>
+    <string name="category_pharmacies_short">Pharmacies</string>
+    <string name="more_theme">Appearance</string>
+    <string name="theme_dialog_title">Choose theme</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_system">System</string>
+    <string name="more_ui_size">Comfortable size</string>
+    <string name="ui_size_dialog_title">Interface size</string>
+    <string name="ui_size_standard">Standard</string>
+    <string name="ui_size_comfortable">Comfortable</string>
+    <string name="ui_size_large">Large</string>
+    <string name="ui_size_standard_desc">Default element size</string>
+    <string name="ui_size_comfortable_desc">Slightly larger — easier to read</string>
+    <string name="ui_size_large_desc">Large elements for maximum comfort</string>
+    <string name="catalog_found">Found: %1$d</string>
+    <string name="catalog_sort_label">Sort</string>
+    <string name="medicine_best_price">Best price</string>
+    <string name="cart_items_count">Items: %1$d</string>
+    <string name="checkout_goods">Items</string>
+    <!-- SALOMATI AI: First aid -->
+    <string name="more_section_emergency">Emergency help</string>
+    <string name="more_first_aid">SALOMATI AI · First aid</string>
+    <string name="first_aid_title">First aid</string>
+    <string name="first_aid_subtitle">SALOMATI AI assistant</string>
+    <string name="first_aid_ai_badge">SALOMATI AI</string>
+    <string name="first_aid_hero_title">First aid assistant</string>
+    <string name="first_aid_hero_desc">Describe the situation in your own words — the AI will ask questions and give clear step-by-step instructions.</string>
+    <string name="first_aid_offline">Works offline</string>
+    <string name="first_aid_input_label">What happened to the person?</string>
+    <string name="first_aid_input_hint">For example: the person is choking and cannot breathe</string>
+    <string name="first_aid_get_instruction">Get instructions</string>
+    <string name="first_aid_not_recognized">Could not recognise the situation. Choose a case below or call 103.</string>
+    <string name="first_aid_choose">Quick choose</string>
+    <string name="first_aid_emergency">Emergency ambulance call</string>
+    <string name="first_aid_emergency_desc">Ambulance number in Tajikistan from a mobile phone.</string>
+    <string name="first_aid_call_103">Call 103</string>
+    <string name="first_aid_disclaimer">These are basic first aid instructions, not a replacement for a doctor. If life is at risk, call 103 immediately.</string>
+    <string name="first_aid_question">Follow-up question</string>
+    <string name="first_aid_yes">Yes</string>
+    <string name="first_aid_no">No</string>
+    <string name="first_aid_danger_title">Call an ambulance</string>
+    <string name="first_aid_safe_title">Follow the steps</string>
+    <string name="first_aid_safe_desc">If the condition gets worse — call 103 immediately.</string>
+    <string name="first_aid_steps">Step-by-step instructions</string>
+    <string name="first_aid_speak_all">Read aloud</string>
+    <string name="first_aid_speak_steps">Read steps</string>
+    <string name="first_aid_speak">Read</string>
+    <string name="first_aid_stop">Stop</string>
+    <string name="first_aid_back_to_list">All cases</string>
+    <string name="first_aid_tts_unavailable">Could not play the voice-over. Check your internet and try again.</string>
+    <string name="first_aid_tts_retry">Retry</string>
+    <string name="first_aid_tts_online">Online voice</string>
+    <string name="first_aid_tts_ready">Voice ready</string>
+    <string name="first_aid_voice">Voice guidance</string>
+    <string name="first_aid_voice_language">Voice language</string>
+    <string name="first_aid_voice_auto">Auto</string>
+    <string name="first_aid_voice_russian">Russian</string>
+    <string name="first_aid_ai_online">Online AI</string>
+    <string name="first_aid_offline_result">Offline guidance</string>
+    <string name="first_aid_searching">Searching...</string>
+    <string name="first_aid_ai_fallback">AI unavailable — showing offline guidance</string>
+    <string name="first_aid_step">Step %1$d</string>
+    <string name="first_aid_categories_title">What happened?</string>
+    <string name="widget_first_aid_title">SALOMATI AI</string>
+    <string name="widget_first_aid_subtitle">First aid</string>
+    <string name="widget_first_aid_desc">Need help? Describe the situation — get instructions.</string>
+    <string name="widget_first_aid_open">Open first aid</string>
+    <string name="widget_first_aid_call_103">103 — ambulance</string>
+    <string name="widget_first_aid_description">Quick access to SALOMATI AI first aid and calling 103</string>
 </resources>

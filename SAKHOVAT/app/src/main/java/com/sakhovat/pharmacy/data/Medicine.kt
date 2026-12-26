@@ -13,5 +13,9 @@ data class Medicine(
     val category: String,
     val price: Double,
     val imageName: String = "",
-    val isPopular: Boolean = false
+    val isPopular: Boolean = false,
+    /** Остаток на складе аптеки (шт.). 0 — нет в наличии. */
+    val stock: Int = 10,
+    /** Рецептурный препарат — отпускается по рецепту врача. */
+    val isPrescription: Boolean = false
 )

@@ -31,9 +31,18 @@ interface ConsultationDao {
     @Query("UPDATE consultations SET status = :status WHERE id = :id")
     suspend fun updateStatus(id: Int, status: String)
 
+    @Query("UPDATE consultations SET serverId = :serverId WHERE id = :id")
+    suspend fun setServerId(id: Int, serverId: Int)
+
     @Update
     suspend fun update(consultation: Consultation)
 
     @Query("SELECT COUNT(*) FROM consultations")
     suspend fun count(): Int
+
+    @Query("DELETE FROM consultations WHERE userId = :userId")
+    suspend fun deleteByUserId(userId: Int)
+
+    @Query("DELETE FROM consultations WHERE id < 0")
+    suspend fun deleteServerConsultations()
 }

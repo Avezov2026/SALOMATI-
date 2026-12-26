@@ -118,7 +118,10 @@ class SakhovatViewModel(
                     preferences.edit().putInt("user_id", id).apply()
                     currentUser.value = savedUser
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
+                android.util.Log.e("SAKHOVAT_AUTH", "Registration failed", e)
                 authError.value = "Не удалось создать аккаунт. Проверьте данные."
             }
         }

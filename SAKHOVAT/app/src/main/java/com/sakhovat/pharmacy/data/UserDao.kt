@@ -22,9 +22,21 @@ interface UserDao {
     @Query("SELECT * FROM users ORDER BY id DESC")
     fun getAll(): Flow<List<User>>
 
+    @Query("SELECT * FROM users ORDER BY id DESC")
+    suspend fun getAllOnce(): List<User>
+
     @Query("UPDATE users SET role = :role WHERE id = :userId")
     suspend fun updateRole(userId: Int, role: String)
 
+    @Query("UPDATE users SET status = :status WHERE id = :userId")
+    suspend fun updateStatus(userId: Int, status: String)
+
+    @Query("UPDATE users SET photoUri = :path WHERE id = :userId")
+    suspend fun updatePhoto(userId: Int, path: String?)
+
     @Update
     suspend fun update(user: User)
+
+    @Query("DELETE FROM users WHERE id = :userId")
+    suspend fun deleteById(userId: Int)
 }

@@ -10,11 +10,13 @@ import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -31,6 +33,7 @@ import androidx.navigation.navArgument
 import com.sakhovat.pharmacy.R
 import com.sakhovat.pharmacy.ui.screens.*
 import com.sakhovat.pharmacy.ui.theme.*
+import com.sakhovat.pharmacy.util.EmergencyDialer
 
 /**
  * Главный контейнер навигации SALOMATI.
@@ -38,10 +41,58 @@ import com.sakhovat.pharmacy.ui.theme.*
  * Главная, Каталог, Детали лекарства, Врачи, Аптеки, Больницы, Корзина, Избранное.
  */
 @Composable
-fun SalomatiApp(viewModel: SalomatiViewModel) {
+fun SalomatiApp(
+    viewModel: SalomatiViewModel,
+    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    onThemeModeChange: (ThemeMode) -> Unit = {},
+    uiSize: UiSize = UiSize.STANDARD,
+    onUiSizeChange: (UiSize) -> Unit = {},
+    initialScreen: String? = null,
+    onInitialScreenConsumed: () -> Unit = {}
+) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
+    val currentUser by viewModel.currentUser.collectAsState()
+    val authLoading by viewModel.authLoading.collectAsState()
+
+    // Пока восстанавливается сессия, не показываем клиентскую оболочку сотруднику
+    if (authLoading && currentUser == null) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(SalomatiBg),
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator(color = SalomatiGreen)
+        }
+        return
+    }
+
+    // Сотрудники (врач, аптека, администратор) работают только в своём кабинете.
+    // Клиентская навигация и функции клиента для них полностью недоступны.
+    val staffRole = currentUser?.role?.takeIf { it in setOf("doctor", "pharmacy", "admin") }
+    if (staffRole != null) {
+        val staffUser = currentUser!!
+
+        // Врач и аптека получают доступ к кабинету только после одобрения администратора
+        if (staffRole != "admin" && staffUser.status != "approved") {
+            PendingApprovalScreen(
+                user = staffUser,
+                onCheckStatus = { viewModel.checkApprovalStatusNow() },
+                onLogout = { viewModel.logout() }
+            )
+            return
+        }
+
+        StaffCabinetShell(
+            role = staffRole,
+            viewModel = viewModel,
+            initialScreen = initialScreen,
+            onInitialScreenConsumed = onInitialScreenConsumed
+        )
+        return
+    }
 
     val allMedicines by viewModel.allMedicines.collectAsState()
     val medicines by viewModel.medicines.collectAsState()
@@ -50,6 +101,10 @@ fun SalomatiApp(viewModel: SalomatiViewModel) {
     val pharmacies by viewModel.pharmacies.collectAsState()
     val allPharmacies by viewModel.allPharmacies.collectAsState()
     val allUsers by viewModel.allUsers.collectAsState()
+    val adminRemoteUsers by viewModel.adminRemoteUsers.collectAsState()
+    val adminRemoteDoctors by viewModel.adminRemoteDoctors.collectAsState()
+    val adminRemotePharmacies by viewModel.adminRemotePharmacies.collectAsState()
+    val adminRefreshing by viewModel.adminRefreshing.collectAsState()
     val hospitals by viewModel.hospitals.collectAsState()
     val userOrders by viewModel.userOrders.collectAsState()
     val allOrders by viewModel.allOrders.collectAsState()
@@ -61,10 +116,44 @@ fun SalomatiApp(viewModel: SalomatiViewModel) {
 
     val cart by viewModel.cart.collectAsState()
     val favorites by viewModel.favorites.collectAsState()
-    val currentUser by viewModel.currentUser.collectAsState()
+    val preferredPharmacy by viewModel.preferredPharmacyName.collectAsState()
+    val adminNotifications by viewModel.adminNotifications.collectAsState()
+    val adminUnreadCount by viewModel.adminUnreadCount.collectAsState()
+
+    // Переход по нажатию на push-уведомление (только клиентская часть)
+    LaunchedEffect(initialScreen, userConsultations) {
+        val route = initialScreen
+
+        if (!route.isNullOrBlank()) {
+            if (route.startsWith("chat:")) {
+                val chatId = route.removePrefix("chat:").toIntOrNull()
+                if (chatId != null && userConsultations.any { it.serverId == chatId }) {
+                    navController.navigate("chat/$chatId") {
+                        launchSingleTop = true
+                    }
+                    onInitialScreenConsumed()
+                }
+            } else {
+                if (
+                    route in setOf(
+                        "home", "quick_order", "more", "profile",
+                        "orders", "consultations", "cart", "favorites",
+                        "pharmacy_cabinet", "doctor_cabinet", "admin_cabinet",
+                        "first_aid"
+                    )
+                ) {
+                    navController.navigate(route) {
+                        launchSingleTop = true
+                    }
+                }
+                onInitialScreenConsumed()
+            }
+        }
+    }
 
     var showLanguageDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val language = remember { viewModel.getSavedLanguage() ?: "ru" }
 
     val isTopLevelDestination = currentRoute in listOf("home", "quick_order", "more")
 
@@ -134,6 +223,12 @@ fun SalomatiApp(viewModel: SalomatiViewModel) {
                     },
                     onNotificationsClick = {
                         // Уведомления (Этап 10)
+                    },
+                    onFirstAidClick = {
+                        navController.navigate("first_aid")
+                    },
+                    onCallEmergency = {
+                        EmergencyDialer.call(context)
                     }
                 )
             }
@@ -154,6 +249,10 @@ fun SalomatiApp(viewModel: SalomatiViewModel) {
                 MoreScreen(
                     isLoggedIn = currentUser != null,
                     userRole = currentUser?.role,
+                    themeMode = themeMode,
+                    onThemeModeChange = onThemeModeChange,
+                    uiSize = uiSize,
+                    onUiSizeChange = onUiSizeChange,
                     onNavigate = { destination ->
                         when (destination) {
                             "auth_login"       -> navController.navigate("auth_login")
@@ -175,6 +274,7 @@ fun SalomatiApp(viewModel: SalomatiViewModel) {
                                 }
                             }
                             "language"         -> showLanguageDialog = true
+                            "first_aid"        -> navController.navigate("first_aid")
                             else -> {}
                         }
                     }
@@ -254,7 +354,18 @@ fun SalomatiApp(viewModel: SalomatiViewModel) {
                 }
             }
 
-            // ── 3.5 Заказы ─────────────────────────────────────────
+            // ── 3.5 Первая помощь SALOMATI AI ─────────────────────
+            composable("first_aid") {
+                FirstAidScreen(
+                    onBack = { navController.popBackStack() },
+                    language = language,
+                    onAskAi = { text, lang ->
+                        viewModel.askFirstAidAi(text, lang)
+                    }
+                )
+            }
+
+            // ── 3.6 Заказы ─────────────────────────────────────────
             composable("orders") {
                 OrdersScreen(
                     orders = userOrders,
@@ -271,13 +382,81 @@ fun SalomatiApp(viewModel: SalomatiViewModel) {
                 ConsultationsScreen(
                     consultations = userConsultations,
                     onFindDoctorClick = { navController.navigate("doctors") },
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { navController.popBackStack() },
+                    onOpenChat = { consultation ->
+                        if (consultation.serverId > 0) {
+                            navController.navigate("chat/${consultation.serverId}")
+                        }
+                    }
                 )
+            }
+
+            // ── 3.6.1 Защищённый чат с врачом ─────────────────────
+            composable(
+                route = "chat/{consultationId}",
+                arguments = listOf(navArgument("consultationId") { type = NavType.IntType })
+            ) { backStackEntry ->
+                val consultationId = backStackEntry.arguments?.getInt("consultationId") ?: 0
+                val consultation = userConsultations.firstOrNull { it.serverId == consultationId }
+                    ?: allConsultations.firstOrNull {
+                        it.serverId == consultationId && it.userId == currentUser?.id
+                    }
+
+                if (consultation != null) {
+                    ChatScreen(
+                        viewModel = viewModel,
+                        consultation = consultation,
+                        role = "client",
+                        onBack = { navController.popBackStack() },
+                        onOpenCheckout = { navController.navigate("checkout") }
+                    )
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(SalomatiBg)
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            Icons.Rounded.Lock,
+                            contentDescription = null,
+                            tint = SalomatiGreen,
+                            modifier = Modifier.size(48.dp)
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            text = "Чат недоступен",
+                            color = SalomatiTextPrimary,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = "Возможно, запись ещё синхронизируется. Попробуйте позже.",
+                            color = SalomatiTextSecond,
+                            fontSize = 13.sp
+                        )
+                        Spacer(Modifier.height(16.dp))
+                        Button(
+                            onClick = { navController.popBackStack() },
+                            colors = ButtonDefaults.buttonColors(containerColor = SalomatiGreen),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Text("Назад", color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
             }
 
             // ── 3.7 Кабинет аптеки ─────────────────────────────────
             composable("pharmacy_cabinet") {
                 val user = currentUser
+                if (user?.role != "pharmacy") {
+                    LaunchedEffect(Unit) { navController.popBackStack() }
+                    return@composable
+                }
                 var userPharmacy by remember { mutableStateOf<com.sakhovat.pharmacy.data.Pharmacy?>(null) }
 
                 LaunchedEffect(user) {
@@ -314,6 +493,10 @@ fun SalomatiApp(viewModel: SalomatiViewModel) {
             // ── 3.8 Кабинет врача ──────────────────────────────────
             composable("doctor_cabinet") {
                 val user = currentUser
+                if (user?.role != "doctor") {
+                    LaunchedEffect(Unit) { navController.popBackStack() }
+                    return@composable
+                }
                 var userDoctor by remember { mutableStateOf<com.sakhovat.pharmacy.data.Doctor?>(null) }
 
                 LaunchedEffect(user) {
@@ -350,13 +533,24 @@ fun SalomatiApp(viewModel: SalomatiViewModel) {
 
             // ── Панель администратора (Этап 12) ──────────────────────
             composable("admin_cabinet") {
+                if (currentUser?.role != "admin") {
+                    LaunchedEffect(Unit) { navController.popBackStack() }
+                    return@composable
+                }
                 AdminCabinetScreen(
                     users = allUsers,
+                    remoteUsers = adminRemoteUsers,
+                    remoteDoctors = adminRemoteDoctors,
+                    remotePharmacies = adminRemotePharmacies,
+                    isRefreshing = adminRefreshing,
+                    onRefresh = { viewModel.refreshAdminPanel() },
                     doctors = allDoctors,
                     pharmacies = allPharmacies,
                     orders = allOrders,
                     consultations = allConsultations,
                     medicinesCount = allMedicines.size,
+                    notifications = adminNotifications,
+                    unreadCount = adminUnreadCount,
                     onBackClick = { navController.popBackStack() },
                     onUpdateUserRole = { userId, role ->
                         viewModel.updateUserRole(userId, role)
@@ -397,7 +591,8 @@ fun SalomatiApp(viewModel: SalomatiViewModel) {
                     onMedicineClick = { medicine ->
                         navController.navigate("medicine_detail/${medicine.id}")
                     },
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { navController.popBackStack() },
+                    onCartClick = { navController.navigate("cart") }
                 )
             }
 
@@ -424,7 +619,8 @@ fun SalomatiApp(viewModel: SalomatiViewModel) {
                         onMedicineClick = { analog ->
                             navController.navigate("medicine_detail/${analog.id}")
                         },
-                        onBackClick = { navController.popBackStack() }
+                        onBackClick = { navController.popBackStack() },
+                        onCartClick = { navController.navigate("cart") }
                     )
                 }
             }
@@ -458,7 +654,9 @@ fun SalomatiApp(viewModel: SalomatiViewModel) {
                         cart = cart,
                         medicines = allMedicines,
                         pharmacies = pharmacies,
+                        initialPharmacyName = preferredPharmacy,
                         onSubmitOrder = { summary, total, address, deliveryType, pharmacyName ->
+                            viewModel.clearPreferredPharmacy()
                             viewModel.createOrder(
                                 itemsSummary = summary,
                                 totalAmount = total,
@@ -491,13 +689,14 @@ fun SalomatiApp(viewModel: SalomatiViewModel) {
                     onAuthRequired = {
                         navController.navigate("auth_login")
                     },
-                    onBookConsultation = { doctor, date, time, notes ->
+                    onBookConsultation = { doctor, date, time, notes, onSuccess, onError ->
                         viewModel.createConsultation(
                             doctor = doctor,
                             date = date,
                             time = time,
                             notes = notes,
-                            onSuccess = {}
+                            onSuccess = { onSuccess() },
+                            onError = onError
                         )
                     }
                 )
@@ -524,12 +723,14 @@ fun SalomatiApp(viewModel: SalomatiViewModel) {
                 FavoritesScreen(
                     favorites = favorites,
                     medicines = allMedicines,
+                    cart = cart,
                     onAddToCart = { viewModel.addToCart(it) },
                     onToggleFavorite = { viewModel.toggleFavorite(it) },
                     onMedicineClick = { medicine ->
                         navController.navigate("medicine_detail/${medicine.id}")
                     },
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = { navController.popBackStack() },
+                    onCartClick = { navController.navigate("cart") }
                 )
             }
         }
@@ -563,36 +764,61 @@ private fun SalomatiBottomNav(
         BottomNavItem("more", Icons.Default.MoreHoriz, R.string.nav_more)
     )
 
-    NavigationBar(
-        containerColor = SalomatiSurface,
-        contentColor = SalomatiTextPrimary
-    ) {
-        items.forEach { item ->
-            val selected = currentRoute == item.route
+    val isDark = LocalSalomatiPalette.current.isDark
+    val navShape = RoundedCornerShape(26.dp)
 
-            NavigationBarItem(
-                selected = selected,
-                onClick = { onNavigate(item.route) },
-                icon = {
-                    Icon(
-                        item.icon,
-                        contentDescription = stringResource(item.labelRes)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 18.dp, vertical = 10.dp)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(
+                    elevation = if (isDark) 0.dp else 16.dp,
+                    shape = navShape,
+                    ambientColor = SalomatiGreen.copy(alpha = 0.20f),
+                    spotColor = SalomatiGreen.copy(alpha = 0.20f)
+                ),
+            shape = navShape,
+            color = SalomatiSurface,
+            tonalElevation = 0.dp
+        ) {
+            NavigationBar(
+                containerColor = Color.Transparent,
+                tonalElevation = 0.dp
+            ) {
+                items.forEach { item ->
+                    val selected = currentRoute == item.route
+
+                    NavigationBarItem(
+                        selected = selected,
+                        onClick = { onNavigate(item.route) },
+                        icon = {
+                            Icon(
+                                item.icon,
+                                contentDescription = stringResource(item.labelRes),
+                                modifier = Modifier.size(23.dp)
+                            )
+                        },
+                        label = {
+                            Text(
+                                text = stringResource(item.labelRes),
+                                fontSize = 11.sp,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                            )
+                        },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = SalomatiGreen,
+                            selectedTextColor = SalomatiGreen,
+                            unselectedIconColor = SalomatiTextSecond,
+                            unselectedTextColor = SalomatiTextSecond,
+                            indicatorColor = SalomatiCardAlt
+                        )
                     )
-                },
-                label = {
-                    Text(
-                        text = stringResource(item.labelRes),
-                        fontSize = 10.sp
-                    )
-                },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = SalomatiGreen,
-                    selectedTextColor = SalomatiGreen,
-                    unselectedIconColor = SalomatiTextSecond,
-                    unselectedTextColor = SalomatiTextSecond,
-                    indicatorColor = SalomatiCardAlt
-                )
-            )
+                }
+            }
         }
     }
 }

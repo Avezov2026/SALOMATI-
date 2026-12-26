@@ -79,8 +79,12 @@ fun SakhovatApp(viewModel: SakhovatViewModel) {
                     viewModel.updateUserPhoto(photoFile.absolutePath)
                 }
 
-            } catch (e: Exception) {
-                // Ошибка сохранения фотографии
+                        } catch (e: Exception) {
+                android.util.Log.e(
+                    "SALOMATI_PROFILE",
+                    "Failed to save profile photo",
+                    e
+                )
             }
         }
     }
@@ -126,7 +130,25 @@ fun SakhovatApp(viewModel: SakhovatViewModel) {
                         selected = selectedTab == index,
                         onClick = { selectedTab = index },
                         icon = {
-                            Icon(icons[index], contentDescription = label)
+                            if (index == 2) {
+                                BadgedBox(
+                                    badge = {
+                                        val count = cart.values.sum()
+                                        if (count > 0) {
+                                            Badge(
+                                                containerColor = Green,
+                                                contentColor = Color.White
+                                            ) {
+                                                Text(count.toString())
+                                            }
+                                        }
+                                    }
+                                ) {
+                                    Icon(icons[index], contentDescription = label)
+                                }
+                            } else {
+                                Icon(icons[index], contentDescription = label)
+                            }
                         },
                         label = {
                             Text(label, fontSize = 10.sp)

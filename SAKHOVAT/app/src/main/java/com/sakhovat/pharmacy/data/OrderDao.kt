@@ -25,6 +25,9 @@ interface OrderDao {
     @Query("UPDATE orders SET status = :status WHERE id = :orderId")
     suspend fun updateStatus(orderId: Int, status: String)
 
+    @Query("UPDATE orders SET serverId = :serverId WHERE id = :orderId")
+    suspend fun setServerId(orderId: Int, serverId: Int)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(order: Order): Long
 
@@ -36,4 +39,10 @@ interface OrderDao {
 
     @Query("SELECT COUNT(*) FROM orders")
     suspend fun count(): Int
+
+    @Query("DELETE FROM orders WHERE userId = :userId")
+    suspend fun deleteByUserId(userId: Int)
+
+    @Query("DELETE FROM orders WHERE id < 0")
+    suspend fun deleteServerOrders()
 }

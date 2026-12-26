@@ -121,6 +121,10 @@
     <string name="err_phone_exists">Ин рақам аллакай бақайд гирифта шудааст</string>
     <string name="err_wrong_credentials">Рақами телефон ё рамз нодуруст аст</string>
     <string name="err_create_account">Сохтани аккаунт имконпазир набуд. Маълумотро тафтиш кунед.</string>
+    <string name="err_name_invalid">Ном ва насаб бояд танҳо аз ҳарфҳо иборат бошад (на камтар аз 2 ҳарф, бе рақам ва аломатҳои иловагӣ)</string>
+    <string name="err_pharmacy_name_invalid">Номи дорухона бояд на камтар аз 3 ҳарф дошта бошад</string>
+    <string name="err_email_invalid">Суроғаи почтаи электрониро дуруст ворид кунед</string>
+    <string name="err_fields_invalid">Пур кардани майдонҳоро тафтиш кунед</string>
 
     <!-- Профил -->
     <string name="profile_title">Ҳуҷраи шахсӣ</string>
@@ -141,6 +145,7 @@
     <string name="status_pending">Дар интизори тасдиқ</string>
     <string name="status_confirmed">Тасдиқ шуд</string>
     <string name="status_assembling">Ҷамъоварӣ мешавад</string>
+    <string name="status_ready">Барои гирифтан омода</string>
     <string name="status_courier">Ба курйер дода шуд</string>
     <string name="status_delivered">Расонида шуд</string>
     <string name="status_cancelled">Бекор шуд</string>
@@ -242,7 +247,9 @@
     <string name="pharmacy_cabinet_title">Кабинети дорухона</string>
     <string name="pharmacy_tab_orders">Фармоишҳои мизоҷон</string>
     <string name="pharmacy_tab_inventory">Маҳсулот ва нархҳо</string>
+    <string name="pharmacy_tab_history">Таърихи фармоишҳо</string>
     <string name="pharmacy_tab_info">Маълумоти дорухона</string>
+    <string name="pharmacy_tab_profile">Профили дорухона</string>
     <string name="pharmacy_btn_add_product">Иловаи маҳсулот</string>
     <string name="pharmacy_edit_product">Таҳрири маҳсулот</string>
     <string name="pharmacy_delete_product">Нест кардани маҳсулот</string>
@@ -251,6 +258,7 @@
     <string name="pharmacy_product_desc_ru">Тавсиф (русӣ)</string>
     <string name="pharmacy_product_desc_tj">Тавсиф (тоҷикӣ)</string>
     <string name="pharmacy_product_price">Нарх (сомонӣ)</string>
+    <string name="pharmacy_product_stock">Боқимонда (дона)</string>
     <string name="pharmacy_product_category">Категория</string>
     <string name="pharmacy_order_change_status">Ивази ҳолат</string>
     <string name="pharmacy_save_success">Маълумот сабт шуд</string>
@@ -258,6 +266,8 @@
     <!-- Кабинети духтур -->
     <string name="doctor_cabinet_title">Кабинети духтур</string>
     <string name="doctor_tab_appointments">Номнависҳои беморон</string>
+    <string name="doctor_tab_patients">Беморон</string>
+    <string name="doctor_tab_schedule">Ҷадвали қабул</string>
     <string name="doctor_tab_profile">Маълумот ва қабул</string>
     <string name="doctor_appointment_status_confirmed">Тасдиқ шуд</string>
     <string name="doctor_appointment_status_completed">Қабул анҷом ёфт</string>
@@ -344,11 +354,21 @@
     <string name="admin_status_pending">Дар баррасӣ</string>
     <string name="admin_status_rejected">Рад шуд</string>
     <string name="admin_no_items">Рӯйхат холӣ аст</string>
+    <string name="admin_delete_client">Мизоҷро нест кардан</string>
+    <string name="admin_delete_client_title">Нест кардани мизоҷ</string>
+    <string name="admin_delete_client_confirm">Мизоҷи %1$s нест карда шавад? Фармоишҳо, қайдҳо ва паёмҳои ӯ бебозгашт нест мешаванд.</string>
+    <string name="admin_delete_client_success">Мизоҷ нест карда шуд</string>
+    <string name="admin_delete_client_failed">Мизоҷро нест кардан нашуд. Интернетро тафтиш карда, аз нав кӯшиш кунед.</string>
+    <string name="admin_delete_server_not_updated">Сервер ҳанӯз навсозӣ нашудааст. Дар Render «Manual Deploy»-ро иҷро карда, аз нав кӯшиш кунед.</string>
+    <string name="err_account_removed">Ҳисоби шумо аз ҷониби маъмур нест карда шуд. Шумо метавонед аз нав ба қайд гиред.</string>
+    <string name="admin_delete">Нест кардан</string>
 
     <!-- Этап 13: Бахши Бештар ва Дар бораи барнома -->
     <string name="more_section_services">Хизматрасониҳо</string>
     <string name="more_section_personal">Шахсӣ</string>
     <string name="more_section_other">Дигар</string>
+    <string name="more_section_cabinets">Кабинетҳо</string>
+    <string name="more_subtitle">Ҳамаи бахшҳо ва танзимот</string>
     <string name="more_login_title">Ба ҳисоб ворид шавед</string>
     <string name="more_login_subtitle">Барои фармоишҳо, мунтахаб ва таърих</string>
     <string name="more_my_profile">Профили ман</string>
@@ -367,4 +387,77 @@
     <string name="admin_server_test">Санҷиш</string>
     <string name="admin_server_ok">Пайвастшавӣ муваффақ!</string>
     <string name="admin_server_fail">Сервер ё Telegram ҷавоб намедиҳад</string>
+
+    <!-- Мавзӯи намуд ва саҳифаи асосии нав -->
+    <string name="home_greeting">Салом 👋</string>
+    <string name="home_greeting_subtitle">Ҳар рӯз ба саломатии худ ғамхорӣ кунед</string>
+    <string name="category_pharmacies_short">Дорухонаҳо</string>
+    <string name="more_theme">Мавзӯи намуд</string>
+    <string name="theme_dialog_title">Мавзӯъро интихоб кунед</string>
+    <string name="theme_light">Равшан</string>
+    <string name="theme_dark">Торик</string>
+    <string name="theme_system">Мисли система</string>
+    <string name="more_ui_size">Андозаи бароҳат</string>
+    <string name="ui_size_dialog_title">Андозаи интерфейс</string>
+    <string name="ui_size_standard">Стандартӣ</string>
+    <string name="ui_size_comfortable">Бароҳат</string>
+    <string name="ui_size_large">Калон</string>
+    <string name="ui_size_standard_desc">Андозаи муқаррарии элементҳо</string>
+    <string name="ui_size_comfortable_desc">Каме калонтар — хондан осонтар</string>
+    <string name="ui_size_large_desc">Элементҳои калон барои бароҳатии ҳадди аксар</string>
+    <string name="catalog_found">Ёфт шуд: %1$d</string>
+    <string name="catalog_sort_label">Тартиб</string>
+    <string name="medicine_best_price">Беҳтарин нарх</string>
+    <string name="cart_items_count">Молҳо: %1$d</string>
+    <string name="checkout_goods">Молҳо</string>
+    <!-- SALOMATI AI: Ёрии аввалия -->
+    <string name="more_section_emergency">Ёрии таъҷилӣ</string>
+    <string name="more_first_aid">SALOMATI AI · Ёрии аввалия</string>
+    <string name="first_aid_title">Ёрии аввалия</string>
+    <string name="first_aid_subtitle">Ёрдамчии SALOMATI AI</string>
+    <string name="first_aid_ai_badge">SALOMATI AI</string>
+    <string name="first_aid_hero_title">Ёрдамчӣ оид ба ёрии аввалия</string>
+    <string name="first_aid_hero_desc">Ҳолатро бо суханони худ тавсиф кунед — AI саволҳо медиҳад ва дастури қадам ба қадам медиҳад.</string>
+    <string name="first_aid_offline">Бе интернет кор мекунад</string>
+    <string name="first_aid_input_label">Ба одам чӣ шуд?</string>
+    <string name="first_aid_input_hint">Масалан: одам чизе фурӯ бурд ва нафас кашида наметавонад</string>
+    <string name="first_aid_get_instruction">Дастур гирифтан</string>
+    <string name="first_aid_not_recognized">Ҳолатро муайян карда натавонистем. Ҳолатро аз рӯйхат интихоб кунед ё 103 занг занед.</string>
+    <string name="first_aid_choose">Интихоби зуд</string>
+    <string name="first_aid_emergency">Занги фаврии ёрии таъҷилӣ</string>
+    <string name="first_aid_emergency_desc">Рақами ёрии таъҷилӣ дар Тоҷикистон аз телефони мобилӣ.</string>
+    <string name="first_aid_call_103">103 занг задан</string>
+    <string name="first_aid_disclaimer">Ин дастурҳои асосии ёрии аввалия мебошанд, на ҷои табиб. Ҳангоми хатари ҷон фавран 103 занг занед.</string>
+    <string name="first_aid_question">Саволи аниқкунанда</string>
+    <string name="first_aid_yes">Ҳа</string>
+    <string name="first_aid_no">Не</string>
+    <string name="first_aid_danger_title">Ёрии таъҷилӣ лозим аст</string>
+    <string name="first_aid_safe_title">Қадамҳоро иҷро кунед</string>
+    <string name="first_aid_safe_desc">Агар ҳолат бадтар шавад — фавран 103 занг занед.</string>
+    <string name="first_aid_steps">Дастури қадам ба қадам</string>
+    <string name="first_aid_speak_all">Дастурро шунидан</string>
+    <string name="first_aid_speak_steps">Қадамҳоро шунидан</string>
+    <string name="first_aid_speak">Шунидан</string>
+    <string name="first_aid_stop">Қатъ кардан</string>
+    <string name="first_aid_back_to_list">Ҳамаи ҳолатҳо</string>
+    <string name="first_aid_tts_unavailable">Овозро шунидан нашуд. Интернетро тафтиш карда, аз нав кӯшиш кунед.</string>
+    <string name="first_aid_tts_retry">Такрор кардан</string>
+    <string name="first_aid_tts_online">Овози онлайн</string>
+    <string name="first_aid_tts_ready">Овоз омода аст</string>
+    <string name="first_aid_voice">Савти роҳнамо</string>
+    <string name="first_aid_voice_language">Забони садо</string>
+    <string name="first_aid_voice_auto">Худкор</string>
+    <string name="first_aid_voice_russian">Русӣ</string>
+    <string name="first_aid_ai_online">AI онлайн</string>
+    <string name="first_aid_offline_result">Дастури офлайн</string>
+    <string name="first_aid_searching">Ҷустуҷӯ...</string>
+    <string name="first_aid_ai_fallback">AI дастнорас — дастури офлайн нишон дода шуд</string>
+    <string name="first_aid_step">Қадами %1$d</string>
+    <string name="first_aid_categories_title">Чӣ шуд?</string>
+    <string name="widget_first_aid_title">SALOMATI AI</string>
+    <string name="widget_first_aid_subtitle">Ёрии аввалия</string>
+    <string name="widget_first_aid_desc">Кӯмак лозим аст? Ҳолатро тавсиф кунед — дастур гиред.</string>
+    <string name="widget_first_aid_open">Ёрии аввалияро кушодан</string>
+    <string name="widget_first_aid_call_103">103 — ёрии таъҷилӣ</string>
+    <string name="widget_first_aid_description">Дастрасии зуд ба ёрии аввалияи SALOMATI AI ва занги 103</string>
 </resources>
